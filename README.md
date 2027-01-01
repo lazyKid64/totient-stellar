@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
+  <a href="https://youtu.be/D6spKfHr9QU"><strong>Watch the demo video</strong></a> ·
   <a href="https://totient-stellar.vercel.app/drop"><strong>Crowd drop</strong></a> ·
   <a href="https://totient-stellar.vercel.app/wallet"><strong>Smart wallet</strong></a> ·
   <a href="https://totient-stellar.vercel.app/private"><strong>Private sign-in</strong></a> ·
