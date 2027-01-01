@@ -7,6 +7,7 @@ import CheckRing from "./home/CheckRing";
 import FeatureRun from "./home/FeatureRun";
 import LiveStats from "./home/LiveStats";
 import Button from "@/components/ui/button";
+import { FEATURE_COUNT } from "@/lib/features";
 
 function Go({ children }: { children: string }) {
   return (
@@ -64,9 +65,14 @@ export default function Home() {
           <section className="sec" aria-labelledby="h-checks">
             <div className="sec__ring">
               <div>
-                <h2 id="h-checks">Five checks, one transaction.</h2>
-                <p>Every login runs through all five inside the contract. If any one fails, nothing is written.</p>
+                <h2 id="h-checks">Five checks behind every Google sign-in.</h2>
+                <p>
+                  Each normal sign-in runs through all five inside the contract, in one transaction. If any one fails, nothing is written.
+                </p>
                 <p>Drag the ring to turn it, or pick a check.</p>
+                <Button variant="dark" href="/features" style={{ marginTop: 28 }}>
+                  {`See all ${FEATURE_COUNT} features`}
+                </Button>
               </div>
               <CheckRing />
             </div>
