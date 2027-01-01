@@ -20,6 +20,7 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
           <SessionLink />
           <a href="/drop">Crowd drop</a>
           <Link href="/wallet">Smart wallet</Link>
+          <a href="/cashout">Cash out</a>
           <Link href="/badge">Badge</Link>
           <Link href="/private">Private sign-in</Link>
           <Link href="/account">Account and gifts</Link>

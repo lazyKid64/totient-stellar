@@ -54,6 +54,13 @@ const drop: Feature[] = [
     href: "/wallet",
   },
   {
+    title: "Cash out",
+    what: "Send USDC or XLM to an anchor, the business that pays it into a bank. Shown with Stellar's test anchor, with no real money.",
+    label: "Try a cash-out",
+    href: "/cashout",
+    hard: true,
+  },
+  {
     title: "Badges",
     what: "One badge per Google account that nobody can sell or move. Any contract can check for it.",
     label: "Get your badge",

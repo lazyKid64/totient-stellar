@@ -38,6 +38,9 @@ const PROVING = [
   { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
 ];
 
+// /cashout talks to the anchor itself, so our server never sees its token.
+const CASH_OUT_CSP = cspWith(" https://testanchor.stellar.org");
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -47,8 +50,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path((?!check$).*)",
+        source: "/:path((?!(?:check|cashout)$).*)",
         headers: [{ key: "Content-Security-Policy", value: CSP }, ...SECURITY_HEADERS],
+      },
+      {
+        source: "/cashout",
+        headers: [{ key: "Content-Security-Policy", value: CASH_OUT_CSP }, ...SECURITY_HEADERS],
       },
       {
         source: "/check",

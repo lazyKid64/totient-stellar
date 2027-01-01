@@ -234,7 +234,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
 
         {/* Wide screens */}
         <nav className="gt-nav" aria-label="Main">
-          {menuButton("features", "Features", ["/guestbook", "/poll", "/org"].includes(pathname) || pathname === "/features")}
+          {menuButton("features", "Features", ["/guestbook", "/poll", "/org", "/cashout"].includes(pathname) || pathname === "/features")}
           <span className="gt-sep" aria-hidden="true" />
           {navLink("/drop", "Drops")}
           {navLink("/wallet", "Wallet")}

@@ -8,6 +8,7 @@ const PICKED = [
   "Smart wallet",
   "USDC crowd drops",
   "Passkey as a second key",
+  "Cash out",
   "Badges",
   "Google sign-in on chain",
   "No wallet, no seed phrase",
@@ -34,9 +35,15 @@ export default function FeatureRun() {
           <ul key={String(copy)} aria-hidden={copy || undefined}>
             {ITEMS.map((f) => (
               <li key={f.title}>
-                <Link href={f.href} tabIndex={copy ? -1 : undefined}>
-                  {f.title}
-                </Link>
+                {f.hard ? (
+                  <a href={f.href} tabIndex={copy ? -1 : undefined}>
+                    {f.title}
+                  </a>
+                ) : (
+                  <Link href={f.href} tabIndex={copy ? -1 : undefined}>
+                    {f.title}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

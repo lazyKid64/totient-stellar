@@ -43,22 +43,25 @@ export function hostFunction(wallet: string, op: WalletOp): xdr.HostFunction {
   return xdr.HostFunction.hostFunctionTypeInvokeContract(callOf(wallet, op));
 }
 
-function invocation(wallet: string, op: WalletOp): xdr.SorobanAuthorizedInvocation {
+/** One call, and nothing that it calls in turn. */
+function only(call: xdr.InvokeContractArgs): xdr.SorobanAuthorizedInvocation {
   return new xdr.SorobanAuthorizedInvocation({
-    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(callOf(wallet, op)),
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
     subInvocations: [],
   });
 }
 
 /** What the network will ask the wallet to approve, in hex: a hash over the
  *  network, the call with its arguments, and when it stops working. */
-export function walletPayload(wallet: string, op: WalletOp, once: Once): string {
+export const walletPayload = (wallet: string, op: WalletOp, once: Once): string => payloadOf(only(callOf(wallet, op)), once);
+
+export function payloadOf(invocation: xdr.SorobanAuthorizedInvocation, once: Once): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
     new xdr.HashIdPreimageSorobanAuthorization({
       networkId: fromHex(NETWORK_ID),
       nonce: BigInt(once.nonce),
       signatureExpirationLedger: once.until,
-      invocation: invocation(wallet, op),
+      invocation,
     }),
   );
   return toHex(hash(preimage.toXdr()));
@@ -73,7 +76,15 @@ function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
 }
 
 /** The signed authorization that goes into the transaction. */
-export function authorization(wallet: string, op: WalletOp, once: Once, by: Approval): xdr.SorobanAuthorizationEntry {
+export const authorization = (wallet: string, op: WalletOp, once: Once, by: Approval): xdr.SorobanAuthorizationEntry =>
+  entryOf(wallet, only(callOf(wallet, op)), once, by);
+
+export function entryOf(
+  wallet: string,
+  rootInvocation: xdr.SorobanAuthorizedInvocation,
+  once: Once,
+  by: Approval,
+): xdr.SorobanAuthorizationEntry {
   const p = by.passkey;
   const passkey =
     p && struct({ authenticator_data: bytes(p.authenticatorData), client_data: bytes(p.clientData), signature: bytes(p.signature) });
@@ -91,6 +102,6 @@ export function authorization(wallet: string, op: WalletOp, once: Once, by: Appr
   });
   return new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(credentials),
-    rootInvocation: invocation(wallet, op),
+    rootInvocation,
   });
 }

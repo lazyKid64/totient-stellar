@@ -128,7 +128,8 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [19. Smart wallet](#19-smart-wallet) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs), [`factory`](contracts/factory/src/lib.rs) |
 | [20. Passkey as a second key](#20-passkey-as-a-second-key) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs) |
 | [21. USDC crowd drops](#21-usdc-crowd-drops) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop.rs`](contracts/factory/src/drop.rs) |
-| [22. Private sign-in](#22-private-sign-in) | [/private](https://totient-stellar.vercel.app/private) | [circuit](circuits/private-login), [`private-login`](contracts/private-login/src/lib.rs) |
+| [22. Cash out through an anchor](#22-cash-out-through-an-anchor) | [/cashout](https://totient-stellar.vercel.app/cashout) | [`anchor.ts`](web/src/lib/anchor.ts) |
+| [23. Private sign-in](#23-private-sign-in) | [/private](https://totient-stellar.vercel.app/private) | [circuit](circuits/private-login), [`private-login`](contracts/private-login/src/lib.rs) |
 
 ### 1. Google sign-in checked on chain
 
@@ -321,7 +322,18 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - `create_drop` takes the full amount from the sender's wallet at once. `claim_drop` pays one share per Google account, and `refund_drop` returns the rest to the sender after the end.
 - The contract takes any Stellar token. The app offers Circle's testnet USDC.
 
-### 22. Private sign-in
+### 22. Cash out through an anchor
+
+**What it does.** Sends USDC or XLM from the smart wallet to an anchor, the business that turns it into money in a bank account. This is a demo with [Stellar's public test anchor](https://testanchor.stellar.org/.well-known/stellar.toml), so no real money moves.
+
+**How it works.**
+- The smart wallet signs in at the anchor itself with SEP-45, the sign-in for contract accounts. The browser first checks that the anchor asks for a sign-in and nothing else.
+- SEP-24 opens the anchor's own form in a new tab. Totient never sees what is typed there.
+- The payment is a normal transfer from the wallet. The anchor's memo goes into the address (`M...`), because a contract's payment can't carry a memo.
+- The browser talks to the anchor directly, and refuses to pay more than the anchor's limit of 10.
+- Honest limit: paying real money needs a licensed anchor and an agreement with it.
+
+### 23. Private sign-in
 
 **What it does.** Signs you in with Google without putting your Google account number on chain. The chain sees that Google signed someone in, and a private identity. One Google account still gets one identity, so one account still has one vote.
 
@@ -492,7 +504,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 
 - **The team holds all three attester keys.** Two of them could approve a fake Google key. Independent attesters are the next step.
 - **New Google keys wait only 10 minutes** on this testnet, so that a demo could start the same day. A real deployment should use hours. Someone has to run [`tools/attest.py`](tools/attest.py) when Google changes its keys.
-- **The normal sign-in shows your Google account number.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. [Private sign-in](#22-private-sign-in) hides the number, but only the private poll uses it so far.
+- **The normal sign-in shows your Google account number.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. [Private sign-in](#23-private-sign-in) hides the number, but only the private poll uses it so far.
 - **One Google account is not one person.** People can own several.
 - **Nobody outside the team has audited it.**
 - Nothing in the app is mocked. Only the automated tests use a stand-in for Google's signing key.

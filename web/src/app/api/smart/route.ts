@@ -11,7 +11,8 @@ import { type Assertion, authorization, hostFunction, type Once, walletAction, t
 
 const PUBLIC_KEY = /^04[0-9a-f]{128}$/;
 const hexUpTo = (v: unknown, bytes: number): v is string => typeof v === "string" && v.length <= 2 * bytes && /^(?:[0-9a-f]{2})+$/.test(v);
-const validAddress = (a: string) => ANY_ADDRESS.test(a) && (StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a));
+const validAddress = (a: string) =>
+  ANY_ADDRESS.test(a) && (StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a) || StrKey.isValidMed25519PublicKey(a));
 
 /** GET ?id=<identity>: that Google account's smart wallet. */
 export async function GET(req: Request) {
