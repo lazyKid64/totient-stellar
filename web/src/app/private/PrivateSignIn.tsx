@@ -1,0 +1,208 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import GoogleMark from "@/app/app/GoogleMark";
+import Steps from "@/app/app/Steps";
+import RelayerStrip from "@/components/RelayerStrip";
+import Button from "@/components/ui/button";
+import { promptAlertFromError } from "@/lib/alert";
+import { type Receipt, send } from "@/lib/api";
+import { SALT_KEY, txUrl } from "@/lib/config";
+import { fromHex } from "@/lib/encoding";
+import { googleAuthUrl, parseReturn } from "@/lib/oauth";
+import { signNext } from "@/lib/session";
+import { fmtXlm } from "@/lib/xlm";
+import { check, type Salt } from "@/lib/zk/account";
+import {
+  DOMAIN,
+  forgetPrivate,
+  loadPrivate,
+  newPrivatePending,
+  type PrivatePending,
+  type PrivateSession,
+  savePrivate,
+  takePrivatePending,
+} from "@/lib/zk/session";
+import { circuitInputs, readToken } from "@/lib/zk/token";
+import PrivatePoll from "./PrivatePoll";
+
+const STEPS = [
+  "Google signs a token for a one-time session key",
+  "Our server gives your account its secret number",
+  "Your browser makes the proof (a few seconds, up to a minute on a phone)",
+  "The contract checks the proof and opens the session",
+];
+
+type Phase =
+  | { kind: "loading" }
+  | { kind: "idle" }
+  | { kind: "working"; step: number }
+  | { kind: "in"; session: PrivateSession }
+  | { kind: "error"; message: string };
+
+/** Turns Google's token into a proof here, and signs in with the proof. */
+async function signIn(token: string, pending: PrivatePending, onStep: (step: number) => void): Promise<PrivateSession> {
+  const { kid, sub } = readToken(token);
+  const sessionInfo = { sessionPub: pending.pub, sessionExpiry: pending.exp };
+  onStep(1);
+  const [{ salt }, { modulus }] = await Promise.all([
+    send<{ salt: Salt }>("/api/private/salt", { token, blind: pending.blind, ...sessionInfo }, "The secret number did not arrive."),
+    fetch(`/api/modulus?kid=${kid}`)
+      .then((r) => r.json() as Promise<{ ok: boolean; modulus: string; error?: string }>)
+      .then((r) => (r.ok ? r : Promise.reject(new Error(r.error ?? "Could not read Google's key from the chain.")))),
+  ]);
+  // Refuses a number that did not come from the service's published key.
+  const identity = check(SALT_KEY, sub, salt);
+
+  onStep(2);
+  const began = performance.now();
+  const { prove } = await import("@/lib/zk/prove");
+  const proof = await prove(
+    circuitInputs({
+      token,
+      where: DOMAIN,
+      session: fromHex(pending.pub),
+      expires: pending.exp,
+      blind: fromHex(pending.blind),
+      modulus: fromHex(modulus),
+      saltKey: SALT_KEY,
+      salt,
+    }),
+  );
+  const proving = Math.round(performance.now() - began);
+
+  onStep(3);
+  const r = await send<Receipt>("/api/private/login", { kid, identity, proof, ...sessionInfo }, "The sign-in was refused.");
+  const { hash, ledger, fee } = r;
+  return { ...(pending.sk ? { sk: pending.sk } : {}), pub: pending.pub, exp: pending.exp, identity, hash, ledger, fee, proving };
+}
+
+/** The private sign-in, the session it opened, and a poll to use it in. */
+export default function PrivateSignIn() {
+  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+
+  const fail = useCallback((message: string) => {
+    promptAlertFromError(message, "Private sign-in failed");
+    setPhase({ kind: "error", message });
+  }, []);
+
+  // Reads Google's answer, or an open session, once after mount.
+  useEffect(() => {
+    const first = setTimeout(async () => {
+      const ret = parseReturn(window.location.hash);
+      if (!ret) {
+        const session = loadPrivate();
+        return setPhase(session ? { kind: "in", session } : { kind: "idle" });
+      }
+      // The token leaves the address bar, and the history, at once.
+      history.replaceState(null, "", window.location.pathname);
+      const pending = takePrivatePending();
+      if ("error" in ret) {
+        return fail(ret.error === "access_denied" ? "Sign-in was cancelled." : `Google returned: ${ret.error}`);
+      }
+      if (!pending || pending.state !== ret.state) {
+        return fail("This sign-in did not start in this tab, so it was ignored. Please try again.");
+      }
+      try {
+        const session = await signIn(ret.idToken, pending, (step) => setPhase({ kind: "working", step }));
+        savePrivate(session);
+        setPhase({ kind: "in", session });
+      } catch (e) {
+        fail((e as Error).message);
+      }
+    }, 0);
+    return () => clearTimeout(first);
+  }, [fail]);
+
+  const start = async () => {
+    setPhase({ kind: "working", step: 0 });
+    const { state, nonce } = await newPrivatePending();
+    window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonce, state));
+  };
+
+  const signOut = async (session: PrivateSession) => {
+    try {
+      const signed = await signNext(session, "", "totient:logout", "This session is no longer on chain.", "privateLogin");
+      await send("/api/logout", { private: true, ...signed }, "The relayer did not end the session.");
+    } catch (e) {
+      promptAlertFromError(e, "On-chain sign out failed");
+    }
+    forgetPrivate();
+    setPhase({ kind: "idle" });
+  };
+
+  return (
+    <>
+      <div className="panel fade">
+        <section className="card" aria-live="polite" aria-label="Private sign-in">
+          {phase.kind === "loading" && <p className="muted">Loading…</p>}
+          {(phase.kind === "idle" || phase.kind === "error") && (
+            <>
+              {phase.kind === "error" && (
+                <p className="notice err" role="alert" style={{ margin: "0 0 20px" }}>
+                  {phase.message}
+                </p>
+              )}
+              <Button size="lg" icon={<GoogleMark />} onClick={() => void start()}>
+                {phase.kind === "error" ? "Try again" : "Sign in privately"}
+              </Button>
+              <ul className="facts" aria-label="At a glance">
+                <li>
+                  <b>0</b> account numbers on chain
+                </li>
+                <li>
+                  <b>9 KB</b> proof, made in your browser
+                </li>
+                <li>
+                  <b>1</b> vote per Google account, still
+                </li>
+              </ul>
+            </>
+          )}
+          {phase.kind === "working" && <Steps at={phase.step} steps={STEPS} />}
+          {phase.kind === "in" && <SignedIn session={phase.session} onSignOut={() => signOut(phase.session)} />}
+        </section>
+      </div>
+      <PrivatePoll session={phase.kind === "in" ? phase.session : null} />
+      <RelayerStrip />
+    </>
+  );
+}
+
+function SignedIn({ session, onSignOut }: { session: PrivateSession; onSignOut: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <h2 className="hd" style={{ fontSize: 24, margin: "0 0 18px" }}>
+        You&apos;re signed in, and the chain doesn&apos;t know who you are
+      </h2>
+      <dl className="kv">
+        <dt>Private identity</dt>
+        <dd className="mono">{session.identity}</dd>
+        <dt>Proof made in</dt>
+        <dd>{(session.proving / 1000).toFixed(1)} seconds, in this browser</dd>
+        <dt>Session ends</dt>
+        <dd>{new Date(session.exp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</dd>
+        <dt>Login transaction</dt>
+        <dd>
+          <a href={txUrl(session.hash)} target="_blank" rel="noreferrer">
+            see everything that is public
+          </a>{" "}
+          · fee {fmtXlm(session.fee)}, paid for you
+        </dd>
+      </dl>
+      <div className="btns" style={{ marginTop: 24 }}>
+        <Button
+          variant="dark"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void onSignOut();
+          }}
+        >
+          {busy ? "Signing out…" : "Sign out on chain"}
+        </Button>
+      </div>
+    </>
+  );
+}

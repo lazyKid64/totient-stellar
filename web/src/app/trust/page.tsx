@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Page from "@/components/Page";
 import { NETWORK_NAME } from "@/lib/config";
 import KeyWatch from "./KeyWatch";
@@ -30,8 +31,9 @@ export default function TrustPage() {
             <dt>Privacy</dt>
             <dd>
               No email, name or photo is ever on chain, but Google&apos;s account number (<span className="mono">sub</span>) is in each
-              login transaction, and Google uses the same number for every app. Identities are pseudonymous, not anonymous. Next: prove the
-              token in zero knowledge (as Sui zkLogin and Aptos Keyless do) so <span className="mono">sub</span> never appears on chain.
+              login transaction, and Google uses the same number for every app. Identities are pseudonymous, not anonymous. The{" "}
+              <Link href="/private">private sign-in</Link> proves the token in zero knowledge instead, so <span className="mono">sub</span>{" "}
+              never appears on chain.
             </dd>
             <dt>Key attesters</dt>
             <dd>

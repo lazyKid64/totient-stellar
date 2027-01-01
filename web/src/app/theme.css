@@ -943,6 +943,19 @@
     justify-content: space-between;
     font-weight: 500;
   }
+  /* One card across the whole row: the picture left, the words right. */
+  @media (min-width: 1001px) {
+    .prod--wide {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template: auto auto 1fr / minmax(0, 2fr) minmax(0, 1fr);
+      column-gap: 18px;
+    }
+    .prod--wide .prod__ui {
+      grid-row: 1 / -1;
+      min-height: 260px;
+    }
+  }
   .prod__go svg {
     transition: transform 0.2s ease;
   }

@@ -8,6 +8,7 @@ export const metadata = { title: "Fees and limits · Totient" };
 // declared. First use of a storage entry costs more, so some have a range.
 const COSTS: [string, string, string][] = [
   ["Sign in: the whole Google token, RS256 included", "39.5 million", "0.025 – 0.050"],
+  ["Private sign-in: the whole zero-knowledge proof", "123.3 million", "0.007"],
   ["Vote in a poll", "2.5 million", "0.015 – 0.036"],
   ["Sign the guestbook", "2.4 million", "0.040 – 0.057"],
   ["Send XLM to a wallet", "3.5 million", "0.002"],
@@ -32,7 +33,7 @@ const LIMITS: [string, string][] = [
   ],
   [
     "Identities are linkable",
-    "Without zero-knowledge proofs the token is public, so one Google account maps to one identity across contracts. Totient asks only for the openid scope, so no email, name or photo is ever on chain.",
+    "In the normal sign-in the token is public, so one Google account maps to one identity across contracts. Totient asks only for the openid scope, so no email, name or photo is ever on chain. Private sign-in hides the account number too.",
   ],
   [
     "Attesters are trusted for keys",

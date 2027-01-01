@@ -171,6 +171,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
     ["/drop", "Crowd Drop"],
     ["/wallet", "Smart Wallet"],
     ["/badge", "Badge"],
+    ["/private", "Private Sign-in"],
     ["/poll", "Demo Poll"],
     ["/guestbook", "Guestbook"],
     ["/lab", "Attack Lab"],
@@ -238,6 +239,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
           {navLink("/drop", "Drops")}
           {navLink("/wallet", "Wallet")}
           {navLink("/badge", "Badge")}
+          {navLink("/private", "Private")}
           <span className="gt-sep" aria-hidden="true" />
           {navLink("/lab", "Attack Lab")}
           <span className="gt-sep" aria-hidden="true" />

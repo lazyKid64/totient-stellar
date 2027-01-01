@@ -4,6 +4,7 @@ import { FEATURE_GROUPS, type Feature } from "@/lib/features";
 /** The features shown on the ribbon, by their title in lib/features.ts. */
 const PICKED = [
   "Crowd drops",
+  "Private sign-in",
   "Smart wallet",
   "USDC crowd drops",
   "Passkey as a second key",

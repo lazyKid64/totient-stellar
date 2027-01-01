@@ -32,15 +32,16 @@ export default function PrivacyPage() {
           </dd>
           <dt>What becomes public</dt>
           <dd>
-            Signing in sends the token to the Stellar blockchain, so your Google account number is visible in that transaction. Your votes,
-            company votes, guestbook messages, payments, gifts and linked wallet are public too. Blockchain records can&apos;t be changed or
-            deleted, by us or by anyone else.
+            The normal sign-in sends the token to the Stellar blockchain, so your Google account number is visible in that transaction. The
+            private sign-in sends only a proof, and the number stays off the blockchain. Your votes, company votes, guestbook messages,
+            payments, gifts and linked wallet are public too. Blockchain records can&apos;t be changed or deleted, by us or by anyone else.
           </dd>
           <dt>What our server keeps</dt>
           <dd>
             Short-lived counters that limit abuse: your IP address for about a minute, a hash of your Google account number for up to 24
             hours, and the hash of your sign-in token, your session&apos;s public key and your on-chain identity for up to an hour. They
-            expire automatically. We keep no user database.
+            expire automatically. We keep no user database. For a private sign-in, your browser sends us the token once, and we answer with
+            a secret number for your account. We use the token for that answer only, and neither store nor log it.
           </dd>
           <dt>What your browser keeps</dt>
           <dd>

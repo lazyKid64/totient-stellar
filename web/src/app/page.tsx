@@ -246,6 +246,34 @@ export default function Home() {
                 <p>Sign with your own wallet and our relayer pays the network fee, within daily limits.</p>
                 <Go>See fees and limits</Go>
               </Link>
+              <Link className="prod prod--wide" href="/private">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Private sign-in</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    0 <small>account numbers on chain</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Signed by Google</span>
+                    <span className="yes">proven</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>One vote per account</span>
+                    <span className="yes">proven</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Which account</span>
+                    <span>hidden</span>
+                  </div>
+                  <span className="fake end">Sign in privately</span>
+                </div>
+                <h3>Sign in without showing who you are</h3>
+                <p>Your browser proves that Google signed you in. The contract checks the proof and never sees your account number.</p>
+                <Go>Try private sign-in</Go>
+              </Link>
               <Link className="prod" href="/app">
                 <div className="prod__ui" aria-hidden="true">
                   <div className="prod__row">

@@ -21,6 +21,7 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
           <a href="/drop">Crowd drop</a>
           <Link href="/wallet">Smart wallet</Link>
           <Link href="/badge">Badge</Link>
+          <Link href="/private">Private sign-in</Link>
           <Link href="/account">Account and gifts</Link>
           <Link href="/poll">Poll</Link>
           <Link href="/features">All features</Link>

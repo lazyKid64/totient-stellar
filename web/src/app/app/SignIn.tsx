@@ -13,6 +13,7 @@ import { post, type Receipt } from "@/lib/api";
 import { NETWORK_NAME } from "@/lib/config";
 import { googleAuthUrl, parseReturn } from "@/lib/oauth";
 import { rememberFromLocation, takeReturn } from "@/lib/returnto";
+import { PRIVATE_STATE } from "@/lib/zk/session";
 import { type Active, loadActive, newPending, nonceFor, SESSION_EVENT, saveActive, takePending } from "@/lib/session";
 import GoogleMark from "./GoogleMark";
 import SignedIn, { WhatTheChainChecked } from "./SignedIn";
@@ -83,6 +84,11 @@ export default function SignIn() {
     const init = async () => {
       await Promise.resolve();
       if (cancelled) return;
+      // Google returns every sign-in here. The private ones have their own page,
+      // which needs a full load to get the headers that proving needs.
+      if (new URLSearchParams(window.location.hash.slice(1)).get("state")?.startsWith(PRIVATE_STATE)) {
+        return window.location.replace(`/private${window.location.hash}`);
+      }
       const ret = parseReturn(window.location.hash);
       if (ret) {
         history.replaceState(null, "", window.location.pathname);
