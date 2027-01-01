@@ -43,6 +43,8 @@ A1=$(identity totient-attester-1)
 A2=$(identity totient-attester-2)
 A3=$(identity totient-attester-3)
 XLM=$(stellar contract id asset --asset native)
+# Circle's USDC on testnet.
+USDC="${USDC:-$(stellar contract id asset --asset USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5)}"
 
 (cd contracts && stellar contract build)
 KEYS=$(deploy keys --admin "$ADMIN" --attesters "[\"$A1\",\"$A2\",\"$A3\"]" --threshold 2 --delay "$KEY_DELAY")
@@ -58,6 +60,9 @@ GUESTBOOK=$(deploy guestbook --login "$LOGIN")
 ACCOUNT=$(deploy account --login "$LOGIN" --keys "$KEYS" --xlm "$XLM")
 BADGE=$(deploy badge --login "$LOGIN")
 DROP=$(deploy drop --login "$LOGIN" --account "$ACCOUNT" --xlm "$XLM")
+WALLET_CODE=$(stellar contract upload --wasm "$WASM/totient_wallet.wasm" --source-account totient-deployer)
+stellar contract extend --wasm "$WASM/totient_wallet.wasm" --source-account totient-deployer --durability persistent --ledgers-to-extend "$CODE_LEDGERS" >&2
+FACTORY=$(deploy factory --login "$LOGIN" --wallet_code "$WALLET_CODE")
 ORG=$(deploy org --login "$LOGIN")
 
 mkdir -p "$(dirname "$OUT")"
@@ -76,9 +81,11 @@ cat >"$OUT" <<JSON
     "account": "$ACCOUNT",
     "badge": "$BADGE",
     "drop": "$DROP",
+    "factory": "$FACTORY",
     "org": "$ORG",
     "lab": "$LAB",
-    "xlm": "$XLM"
+    "xlm": "$XLM",
+    "usdc": "$USDC"
   }
 }
 JSON

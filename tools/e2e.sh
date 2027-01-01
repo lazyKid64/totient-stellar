@@ -23,6 +23,9 @@ mkdir -p contracts/target && ln -s "$ROOT/contracts/target" "$WORK/contracts/tar
 cd "$WORK"
 
 echo "== deploying a throwaway copy of the contracts"
+# XLM stands in for USDC, which a new test account does not have.
+USDC=$(stellar contract id asset --asset native --network "${STELLAR_NETWORK:-testnet}")
+export USDC
 KEY_DELAY=0 CODE_LEDGERS=17280 tools/deploy.sh >deploy.log 2>&1 || { tail -40 deploy.log; exit 1; }
 id() { python3 -c 'import json,sys; print(json.load(open("web/src/deployments/testnet.json"))["contracts"][sys.argv[1]])' "$1"; }
 invoke() {
