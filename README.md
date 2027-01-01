@@ -49,6 +49,29 @@ People can use that one sign-in on testnet to do real things: claim a share of a
 | **Rules checked on chain** | 20 |
 | **What you can do with it** | Crowd drops in XLM or USDC, list payouts from a Stellar Disbursement Platform file, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link, private sign-in with a zero-knowledge proof, and a cash-out demo with Stellar's test anchor |
 
+## Why Stellar
+
+Totient is for paying people who have never used crypto, and that is what Stellar is built for: payments, real USDC and low fees. It also has the three things that this design needs:
+
+- **Room to check Google's signature on chain.** A transaction may use 400 million CPU instructions, and our whole sign-in takes 39.5 million, for 0.025 to 0.050 XLM on testnet.
+- **Accounts that are contracts.** A wallet can set its own rule for who may spend, so a Google sign-in and a passkey can replace a seed phrase.
+- **Fees that someone else can pay.** A newcomer needs no XLM to start.
+
+**What we use from Stellar**
+
+| Stellar feature | What Totient does with it |
+| :--- | :--- |
+| Soroban smart contracts | Every rule runs in Rust contracts: sign-in, drops, payouts, votes and wallets |
+| Contract accounts | The smart wallet is a contract that checks the Google session itself |
+| Built-in passkey check (`secp256r1`) | Face, fingerprint or security key as the wallet's second key |
+| Built-in BN254 functions (Protocols 25 and 26) | Check the zero-knowledge proof of a private sign-in |
+| Stellar Asset Contract | One contract code path pays XLM and Circle's testnet USDC |
+| Fee-bump transactions | Our relayer pays the fee for people who sign with their own wallet |
+| Contract events | Account history, read from the public chain |
+| Stellar Wallets Kit | One list to connect Varial, xBull, Albedo, Rabet or Hana |
+| Stellar Disbursement Platform (SDP) files | Import a payout list, and export it with wallet addresses |
+| Anchor standards (SEP-24 and SEP-45) | The cash-out demo with Stellar's public test anchor |
+
 ## How to run it
 
 The quickest way to try Totient is the [live site](https://totient-stellar.vercel.app). To run it on your own computer, you need [Node.js 22](https://nodejs.org) or later and a Google account. The contracts are already on testnet, so there is nothing to deploy.
