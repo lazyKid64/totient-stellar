@@ -8,7 +8,7 @@ Totient is an unaudited beta on Stellar testnet. Do not use it for anything of v
 - **The key attesters.** A contract cannot fetch Google's public keys, so attesters post them. A key needs 2 of 3 attesters and a public delay, in which any attester can veto it. **Today the team holds all three attester keys.** Two of them together could approve a fake key and, after the delay, sign in as anyone.
 - **The delay on this testnet is 10 minutes**, so that a demo can start the same day. A real deployment should use hours.
 
-You do not have to trust the website or the relayer. The relayer pays fees and can refuse to send something, but every contract checks the user's own signature.
+You do not have to trust the relayer. It pays fees and can refuse to send something, but every contract checks the user's own signature. The website's code does run in your browser, so a hacked site could sign as you while your session is open.
 
 ## What the login contract checks
 
@@ -46,6 +46,20 @@ A separate contract, [`private-login`](contracts/private-login), takes a zero-kn
 
 **If the salt key is lost,** nobody can sign in privately again, and it can't be replaced in this contract. **If it leaks,** the private identities can be unmasked, but no login can be forged.
 
+## Smart wallet and passkey
+
+- **Google alone controls a new wallet.** Until you add a passkey, whoever can sign in with your Google account can spend from it. So could two attesters with a fake key.
+- **Once a passkey is set, every approval needs it,** except a request to remove it. The wallet contract checks the WebAuthn signature itself: it must cover this exact approval, and the device must have verified the person.
+- **Losing the passkey:** the Google login can ask for its removal. That takes three days, anyone can see the request, and the passkey can cancel it.
+- **Losing the Google account:** nothing else can open the wallet, and the money in it stays there. A passkey is a second key, not a spare one.
+- **No limits.** Unlike the Totient Account, the wallet contract has no cap on what it holds, and the registry's pause does not stop sessions that are already open.
+- **What you approve** is a hash. The browser shows the payment, so a hacked site could show one payment and ask for another.
+
+## Sponsored fees and cash out
+
+- **Sponsored fees.** The relayer wraps a transaction that your wallet already signed. It can't change it, and it pays only for calls to Totient's contracts.
+- **The anchor is another company.** Once a payment reaches it, Totient can't get it back. The site uses Stellar's public test anchor only, pays at most 10 each time, and never sees what you type in the anchor's form.
+
 ## Known limits
 
 - **Public account number.** A login transaction contains the Google token, so Google's account number (`sub`) is public. There is no email, name or photo in it. Users are pseudonymous, not anonymous. The [private sign-in](#private-sign-in) hides it.
@@ -55,7 +69,7 @@ A separate contract, [`private-login`](contracts/private-login), takes a zero-kn
 - **Script injected in the page** could sign while the page is open. The key cannot be copied out of the browser, a session lasts at most an hour, and linking a wallet always takes a new Google sign-in.
 - **Spending limits without Redis.** The relayer's limits are in memory unless Redis is set up, so they are weaker on a host with several instances.
 
-Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total.
+Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total. A crowd drop holds at most 1,000 XLM or 1,000 USDC.
 
 ## How it is tested
 
