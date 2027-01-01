@@ -21,7 +21,9 @@ pub use gift::{Gift, GiftState, GiftStatus, Sender};
 use soroban_sdk::{
     contract, contractimpl, contracttype, panic_with_error, token::TokenClient, Address, Bytes, BytesN, Env,
 };
-use totient_interface::{Identity, KeysClient, LoginClient, Message, DAY_LEDGERS, KEEP_BELOW, KEEP_FOR};
+use totient_interface::{
+    keep_instance, Identity, KeysClient, LoginClient, Message, DAY_LEDGERS, KEEP_BELOW, KEEP_FOR,
+};
 
 /// Amounts are in stroops: 10,000,000 make one XLM.
 const XLM: i128 = 10_000_000;
@@ -274,7 +276,7 @@ fn update_stats(env: &Env, change: impl FnOnce(&mut Stats)) {
     let mut s = TotientAccount::stats(env.clone());
     change(&mut s);
     env.storage().instance().set(&Key::Stats, &s);
-    env.storage().instance().extend_ttl(KEEP_BELOW, KEEP_FOR);
+    keep_instance(env);
 }
 
 fn set_persistent<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, value: &V) {

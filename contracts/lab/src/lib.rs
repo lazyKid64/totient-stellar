@@ -15,7 +15,7 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address, Bytes,
     BytesN, Env, String, Vec,
 };
-use totient_interface::{network, KEEP_BELOW, KEEP_FOR};
+use totient_interface::{keep_instance, network};
 
 #[contracterror]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,7 +106,7 @@ impl TotientLab {
         if code != expected {
             store.set(&Key::Surprises, &(counter(&env, &Key::Surprises) + 1));
         }
-        store.extend_ttl(KEEP_BELOW, KEEP_FOR);
+        keep_instance(&env);
         AttackRun { id, code, expected }.publish(&env);
         code
     }

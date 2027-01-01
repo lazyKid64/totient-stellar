@@ -22,7 +22,7 @@ pub use error::Error;
 use soroban_sdk::{
     contract, contractimpl, contracttype, panic_with_error, Address, BytesN, Env, String, Vec,
 };
-use totient_interface::{is_plain_text, KEEP_BELOW, KEEP_FOR};
+use totient_interface::{is_plain_text, keep_instance, KEEP_BELOW, KEEP_FOR};
 
 /// How long a key stays usable after activation, in seconds.
 pub const LIFETIME: u64 = 30 * 24 * 60 * 60;
@@ -381,7 +381,7 @@ fn check_reason(env: &Env, reason: &String) {
 
 fn set_instance<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, value: &V) {
     env.storage().instance().set(key, value);
-    env.storage().instance().extend_ttl(KEEP_BELOW, KEEP_FOR);
+    keep_instance(env);
 }
 
 fn set_persistent<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, value: &V) {

@@ -16,6 +16,8 @@ CLIENT_ID="1079768263101-6tbil6qsmt6rdd6ojrcof2hmqaod6k8d.apps.googleusercontent
 # The public wait before a new Google key works. Three hours or more suits a
 # real deployment; ten minutes lets a testnet demo start the same day.
 KEY_DELAY="${KEY_DELAY:-600}"
+# How long each contract's code is paid for: 30 days of 5-second ledgers.
+CODE_LEDGERS="${CODE_LEDGERS:-518400}"
 SALT="${SALT:-$(openssl rand -hex 32)}"
 WASM=contracts/target/wasm32v1-none/release
 OUT=web/src/deployments/testnet.json
@@ -30,8 +32,12 @@ deploy() {
   shift
   stellar contract deploy --wasm "$WASM/totient_$name.wasm" --source-account totient-deployer \
     --salt "$(printf '%s:%s' "$SALT" "$name" | sha256sum | cut -d' ' -f1)" -- "$@"
+  # Users never pay rent for the code, so it is paid here.
+  stellar contract extend --wasm "$WASM/totient_$name.wasm" --source-account totient-deployer \
+    --durability persistent --ledgers-to-extend "$CODE_LEDGERS" >&2
 }
 
+LEDGER=$(stellar ledger latest --output json | python3 -c 'import json,sys; print(json.load(sys.stdin)["sequence"])')
 ADMIN=$(identity totient-deployer)
 A1=$(identity totient-attester-1)
 A2=$(identity totient-attester-2)
@@ -51,7 +57,6 @@ POLL=$(deploy poll --login "$LOGIN" --admin "$ADMIN")
 GUESTBOOK=$(deploy guestbook --login "$LOGIN")
 ACCOUNT=$(deploy account --login "$LOGIN" --keys "$KEYS" --xlm "$XLM")
 ORG=$(deploy org --login "$LOGIN")
-LEDGER=$(stellar ledger latest --output json | python3 -c 'import json,sys; print(json.load(sys.stdin)["sequence"])')
 
 mkdir -p "$(dirname "$OUT")"
 cat >"$OUT" <<JSON

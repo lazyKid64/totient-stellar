@@ -16,7 +16,8 @@ use soroban_sdk::{
     BytesN, Env, String, Vec,
 };
 use totient_interface::{
-    address_text, decimal, hex, is_plain_text, network, Identity, LoginClient, Message, KEEP_BELOW, KEEP_FOR,
+    address_text, decimal, hex, is_plain_text, keep_instance, network, Identity, LoginClient, Message,
+    KEEP_BELOW, KEEP_FOR,
 };
 
 const MIN_INVITES: u32 = 2;
@@ -149,7 +150,7 @@ impl TotientOrg {
         };
         set(&env, &Key::Ballot(id), &ballot);
         env.storage().instance().set(&Key::Count, &id);
-        env.storage().instance().extend_ttl(KEEP_BELOW, KEEP_FOR);
+        keep_instance(&env);
         BallotCreated { id, creator, invites: ballot.invites }.publish(&env);
         id
     }
@@ -197,7 +198,7 @@ impl TotientOrg {
         set(&env, &Key::Ballot(ballot), &b);
         set(&env, &Key::Invite(ballot, invite.index), &());
         set(&env, &Key::Vote(ballot, identity.clone()), &option);
-        env.storage().instance().extend_ttl(KEEP_BELOW, KEEP_FOR);
+        keep_instance(&env);
         BallotCast { id: ballot, identity: identity.clone(), option }.publish(&env);
         identity
     }

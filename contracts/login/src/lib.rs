@@ -20,7 +20,8 @@ use soroban_sdk::{
     String,
 };
 use totient_interface::{
-    address_text, network, Identity, KeysClient, Message, Session, DAY_LEDGERS, KEEP_BELOW, KEEP_FOR,
+    address_text, keep_instance, network, Identity, KeysClient, Message, Session, DAY_LEDGERS, KEEP_BELOW,
+    KEEP_FOR,
 };
 
 /// The longest session a login can open, in seconds (rule 15).
@@ -149,7 +150,7 @@ impl TotientLogin {
 
         let instance = env.storage().instance();
         instance.set(&Key::Logins, &(Self::logins(env.clone()) + 1));
-        instance.extend_ttl(KEEP_BELOW, KEEP_FOR);
+        keep_instance(&env);
         Login { identity: identity.clone(), session, expires }.publish(&env);
         identity
     }

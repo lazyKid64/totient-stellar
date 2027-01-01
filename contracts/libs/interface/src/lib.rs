@@ -54,9 +54,18 @@ pub trait Keys {
     fn paused(env: Env) -> bool;
 }
 
-/// Extends an entry's life to 120 days whenever fewer than 30 are left.
-pub const KEEP_BELOW: u32 = 30 * DAY_LEDGERS;
-pub const KEEP_FOR: u32 = 120 * DAY_LEDGERS;
+/// A written entry is kept for 30 days, and renewed when under 7 are left.
+/// Nothing is lost after that: the network archives an entry and brings it back
+/// when a transaction uses it, which costs that transaction a little more.
+pub const KEEP_BELOW: u32 = 7 * DAY_LEDGERS;
+pub const KEEP_FOR: u32 = 30 * DAY_LEDGERS;
+
+/// Keeps the calling contract's own entry alive, but not its code. Rent for
+/// 20 KB of code is thousands of times the cost of a call, so a user should
+/// never pay it: `tools/deploy.sh` does, and anyone may extend it again.
+pub fn keep_instance(env: &Env) {
+    env.deployer().extend_ttl_for_contract_instance(env.current_contract_address(), KEEP_BELOW, KEEP_FOR);
+}
 
 /// Builds the byte strings that users sign.
 pub struct Message(Bytes);

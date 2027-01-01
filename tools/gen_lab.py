@@ -30,15 +30,19 @@ def nonce(network=NETWORK, contract=LOGIN, exp=SESS_EXP):
     buf = field(b"totient/v1/nonce") + field(network.encode()) + field(contract.encode()) + field(PUB) + field(struct.pack(">Q", exp))
     return b64(hashlib.sha256(buf).digest())
 
-# A lab key whose modulus starts 0x80-0x9f, so "signature + modulus" still
-# fits in 256 bytes for the out-of-range attack.
-while True:
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    n = key.public_key().public_numbers().n
-    if (n >> 2040) < 0xa0:
-        break
+def lab_key():
+    """A key whose modulus starts 0x80-0x9f, so "signature + modulus" still fits
+    in 256 bytes for the out-of-range attack."""
+    while True:
+        k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        if (k.public_key().public_numbers().n >> 2040) < 0xa0:
+            return k
+
+# The other key has the smaller modulus, so its signatures are in range for the
+# lab key too and fail on the signature itself.
+other, key = sorted([lab_key(), lab_key()], key=lambda k: k.public_key().public_numbers().n)
+n = key.public_key().public_numbers().n
 d = key.private_numbers().d
-other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 N = n.to_bytes(256, "big")
 
 def claims(**over):

@@ -13,7 +13,7 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address, BytesN,
     Env, String, Vec,
 };
-use totient_interface::{is_plain_text, Identity, LoginClient, Message, KEEP_BELOW, KEEP_FOR};
+use totient_interface::{is_plain_text, keep_instance, Identity, LoginClient, Message, KEEP_BELOW, KEEP_FOR};
 
 const MAX_MESSAGE_LEN: u32 = 140;
 /// Entries `list` returns at most.
@@ -131,7 +131,7 @@ fn write(env: &Env, identity: &Identity, message: String, by_wallet: bool) {
             n
         }
     };
-    instance.extend_ttl(KEEP_BELOW, KEEP_FOR);
+    keep_instance(env);
     let entry = Entry { identity: identity.clone(), message: message.clone(), number };
     let store = env.storage().persistent();
     store.set(&Key::Entry(identity.clone()), &entry);

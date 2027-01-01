@@ -7,7 +7,7 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address, Bytes,
     BytesN, Env, String, Vec,
 };
-use totient_interface::{is_plain_text, Identity, LoginClient, Message, KEEP_BELOW, KEEP_FOR};
+use totient_interface::{is_plain_text, keep_instance, Identity, LoginClient, Message, KEEP_BELOW, KEEP_FOR};
 
 const MAX_OPTIONS: u32 = 8;
 const MAX_QUESTION_LEN: u32 = 200;
@@ -204,7 +204,7 @@ fn record(env: &Env, mut p: Poll, option: u32, identity: &Identity, by_wallet: b
     set(env, &vote, &option);
     p.counts.set(option, p.counts.get_unchecked(option) + 1);
     set(env, &Key::Poll(p.id), &p);
-    env.storage().instance().extend_ttl(KEEP_BELOW, KEEP_FOR);
+    keep_instance(env);
     Voted { poll: p.id, identity: identity.clone(), option, by_wallet }.publish(env);
 }
 
