@@ -72,6 +72,18 @@ export type DrawerItem = {
 /** The Features menu. */
 export const FEATURES_ITEMS: DrawerItem[] = [
   {
+    title: "Crowd drops",
+    desc: "One link pays a crowd, one share per person",
+    href: "/drop",
+    hard: true,
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />
+        <path d="M9.5 14.5A2.5 2.5 0 0 0 12 17" />
+      </Icon>
+    ),
+  },
+  {
     title: "Guestbook Contract",
     desc: "Example importer: session key & linked wallet",
     href: "/guestbook",

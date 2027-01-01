@@ -49,8 +49,8 @@ export default function Home() {
               <Button size="lg" href="/app">
                 Sign in with Google
               </Button>
-              <Button size="lg" variant="dark" href="/build">
-                Build a contract
+              <Button size="lg" variant="dark" href="/drop">
+                Claim a crowd drop
               </Button>
             </div>
           </div>

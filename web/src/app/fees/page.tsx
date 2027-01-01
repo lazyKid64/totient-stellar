@@ -14,6 +14,8 @@ const COSTS: [string, string, string][] = [
   ["Pay another Google account", "3.4 million", "0.016"],
   ["Make a gift link", "3.6 million", "0.036 – 0.053"],
   ["Claim a gift", "4.4 million", "0.001"],
+  ["Make a crowd drop (the sender pays)", "0.9 million", "0.084"],
+  ["Claim a share of a crowd drop", "4.3 million", "0.016 – 0.031"],
   ["Open a company vote", "2.6 million", "0.063"],
   ["Cast an invited vote", "3.6 million", "0.025"],
   ["Sign out", "1.7 million", "0.001"],
