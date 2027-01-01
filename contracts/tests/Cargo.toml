@@ -24,4 +24,7 @@ totient-org = { path = "../org" }
 totient-poll = { path = "../poll" }
 
 [dev-dependencies]
+p256 = "0.13"
+totient-factory = { path = "../factory" }
+totient-wallet = { path = "../wallet" }
 totient-lab = { path = "../lab" }

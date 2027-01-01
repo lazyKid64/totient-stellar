@@ -242,7 +242,7 @@ pub fn address(a: &Address) -> std::string::String {
     a.to_string().to_string()
 }
 
-fn base64url(b: &[u8]) -> std::string::String {
+pub fn base64url(b: &[u8]) -> std::string::String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = std::string::String::new();
     let (mut bits, mut n) = (0u32, 0);
