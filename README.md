@@ -17,16 +17,9 @@
 
 <p align="center">
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
-  <a href="https://youtu.be/D6spKfHr9QU"><strong>Watch the demo video</strong></a> ·
-  <a href="https://totient-stellar.vercel.app/drop"><strong>Crowd drop</strong></a> ·
-  <a href="https://totient-stellar.vercel.app/wallet"><strong>Smart wallet</strong></a> ·
-  <a href="https://totient-stellar.vercel.app/private"><strong>Private sign-in</strong></a> ·
+  <a href="https://youtu.be/D6spKfHr9QU"><strong>Demo video</strong></a> ·
   <a href="JUDGE.md"><strong>3-minute tour</strong></a> ·
-  <a href="#how-to-run-it"><strong>Run it</strong></a> ·
-  <a href="#feature-guide">Feature guide</a> ·
-  <a href="#live-on-stellar-testnet">Contracts</a> ·
-  <a href="docs/INTEGRATE.md">Integrate</a> ·
-  <a href="SECURITY.md">Security</a>
+  <a href="#how-to-run-it"><strong>Run it</strong></a>
 </p>
 
 <p align="center">
@@ -477,13 +470,11 @@ The contracts have no upgrade function, so nobody can change their code.
 | lab | [`CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK`](https://stellar.expert/explorer/testnet/contract/CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK) | Runs forged tokens against the login rules |
 
 **Transactions to look at**
-- A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
-- A real Google user with no wallet [claims a share of the demo crowd drop](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
-- A real Google user [is paid from a list payout](https://stellar.expert/explorer/testnet/tx/f91803b526a992f1c2356bf4cf5166e0b9b679747dcb66b8f8e958c50ccca6a0) into their smart wallet, 70 seconds after a real Stellar wallet [locked the money](https://stellar.expert/explorer/testnet/tx/045f6950962f4a3760afe74acb37bb77d6a04b1469c34d10b55e75b24079960d). The list was made from an SDP file with one person in it.
-- A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
-- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958), [a list payout](https://stellar.expert/explorer/testnet/tx/912bac1bdad462571da185a87ad999f7513c64acd72729734a27d56ab65539ba) and [a claim from it](https://stellar.expert/explorer/testnet/tx/3954f26652d33edb0f56b5c252f737b8d8d84a7992f63a348f898143e12b268a). For the smart wallet, where XLM stands in for USDC: [a drop claimed into a wallet](https://stellar.expert/explorer/testnet/tx/8071ac01b9c58b18449fbf949b3af3d1689f6c6a55939350bc34dacb3e5b6236), [the wallet created after it was paid](https://stellar.expert/explorer/testnet/tx/6cd2e3509f6f54b71943c840d7ff81ea2a603798f674acc422c248abbb63eefc), [a payment from it](https://stellar.expert/explorer/testnet/tx/02c21aa3dbe922f53e5a57fc9d0c54136aabc0b7875171d49037d9064deb0681).
-- From the same test, a [private sign-in](https://stellar.expert/explorer/testnet/tx/d94119e01bc7b6852d64af0d90174b4d895017d865143eb96c6e5bc8e23557ef), proved in a real browser. Its public data holds a proof and a private identity, and no account number.
-- On the live contracts, [a list payout for three people](https://stellar.expert/explorer/testnet/tx/8bee49d2d0e734511d358d85224d61054ab54fe12b1dd17f58864435a665be16), made by us to test the page, and [600 testnet USDC locked in the demo USDC drop](https://stellar.expert/explorer/testnet/tx/a0ed6a7159b0de51d4d3d77ef5716e73e47dce9ad5bdeac95650dda833034929).
+- **Crowd drop:** a real Google user with no wallet [claims a share](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
+- **List payout:** a real Stellar wallet locks the money for a list made from an SDP file, and 70 seconds later a real Google user [is paid](https://stellar.expert/explorer/testnet/tx/f91803b526a992f1c2356bf4cf5166e0b9b679747dcb66b8f8e958c50ccca6a0) into their smart wallet.
+- **Vote:** a real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116), and the relayer pays the fee.
+- **Private sign-in:** a real Google account [signs in with a zero-knowledge proof](https://stellar.expert/explorer/testnet/tx/07319cf204521f26bb7ae00aaf885d6238226d601766fb4983397ba92a0c078e). The transaction holds no account number.
+- **Attack:** a token with a changed account number [is refused](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f) in the Attack Lab.
 
 <details>
 <summary><strong>Measured costs on Stellar testnet</strong></summary>
