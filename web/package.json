@@ -14,10 +14,10 @@
   },
   "dependencies": {
     "@aztec-foundation/bb.js": "^6.1.0",
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@noble/curves": "^2.5.0",
     "@noble/hashes": "^2.5.0",
     "@noir-lang/noir_js": "^1.0.0",
-    "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "@types/qrcode": "^1.5.6",
     "jose": "^6.3.1",
@@ -42,6 +42,17 @@
   },
   "overrides": {
     "axios": ">=1.21.2",
-    "semver": ">=7.8.6"
+    "semver": ">=7.8.6",
+    "@creit.tech/stellar-wallets-kit": {
+      "@hot-wallet/sdk": "file:./stubs/unused",
+      "@ledgerhq/hw-app-str": "file:./stubs/unused",
+      "@ledgerhq/hw-transport": "file:./stubs/unused",
+      "@ledgerhq/hw-transport-webusb": "file:./stubs/unused",
+      "@metamask/connect-stellar": "file:./stubs/unused",
+      "@reown/appkit": "file:./stubs/unused",
+      "@trezor/connect-web": "file:./stubs/unused",
+      "@walletconnect/sign-client": "file:./stubs/unused",
+      "@walletconnect/types": "file:./stubs/unused"
+    }
   }
 }

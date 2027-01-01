@@ -1,7 +1,5 @@
 // The alert dialog: any client code raises one, PromptAlertHost shows it.
 
-import { WALLET_SITE } from "./config";
-
 export type PromptAlertPayload = {
   badge: string;
   title: string;
@@ -13,14 +11,6 @@ export const ALERT_EVENT = "totient:alert";
 
 /** How an error is presented, by words in its message. The first match wins. */
 const RULES: { test: (low: string) => boolean; show: Omit<PromptAlertPayload, "message"> }[] = [
-  {
-    test: (low) => low.includes("wallet not found"),
-    show: {
-      badge: "WALLET NOT FOUND",
-      title: "Stellar wallet not found",
-      action: { label: "Get the wallet", href: WALLET_SITE, external: true },
-    },
-  },
   {
     test: has("your wallet", "the wallet", "switch accounts"),
     show: { badge: "WALLET ERROR", title: "Wallet request failed" },

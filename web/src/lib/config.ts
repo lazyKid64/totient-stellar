@@ -33,9 +33,6 @@ export const contractUrl = (id: string) => `${EXPLORER}/contract/${id}`;
 /** Explorer page of a transaction. */
 export const txUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;
 
-/** Where to get a Stellar wallet extension. */
-export const WALLET_SITE = "https://www.freighter.app";
-
 /** Where the contracts' source is. */
 export const SOURCE_URL = "https://github.com/lazyKid64/totient-stellar";
 

@@ -7,7 +7,7 @@ import Notice, { type Note } from "@/components/Notice";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import Button from "@/components/ui/button";
-import { WALLET_MISSING, callWithWallet, connectWallet, hasWallet } from "@/lib/wallet";
+import { callWithWallet, connectWallet } from "@/lib/wallet";
 import { promptAlertFromError } from "@/lib/alert";
 import { read, type Receipt, send, where } from "@/lib/api";
 import { CONTRACTS, contractUrl } from "@/lib/config";
@@ -107,7 +107,6 @@ export default function Guestbook() {
   };
 
   const signWithWallet = async () => {
-    if (!(await hasWallet())) return fail("Stellar wallet not found", WALLET_MISSING);
     const message = cleanMessage(text);
     if (!message) return fail("Invalid message", BAD_MESSAGE);
     return run("Wallet signature refused", async () => {

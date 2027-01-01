@@ -8,7 +8,7 @@ import ShareOfVotes from "@/components/ShareOfVotes";
 import SharePoll from "@/components/SharePoll";
 import SignedBytes from "@/components/SignedBytes";
 import Button from "@/components/ui/button";
-import { WALLET_MISSING, callWithWallet, connectWallet, hasWallet } from "@/lib/wallet";
+import { callWithWallet, connectWallet } from "@/lib/wallet";
 import { promptAlertFromError } from "@/lib/alert";
 import { read, type Receipt, send, where } from "@/lib/api";
 import { CONTRACTS } from "@/lib/config";
@@ -89,10 +89,6 @@ export default function Polls() {
   };
 
   const voteWithWallet = async (p: Poll, option: number) => {
-    if (!(await hasWallet())) {
-      promptAlertFromError(WALLET_MISSING);
-      return setNote({ pollId: p.id, kind: "err", text: WALLET_MISSING });
-    }
     return run(p.id, "Wallet vote refused", async () => {
       await callWithWallet(await connectWallet(), {
         contract: "poll",

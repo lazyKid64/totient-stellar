@@ -1,0 +1,6 @@
+{
+  "name": "unused",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stands in for packages that Stellar Wallets Kit needs only for wallets we don't offer (see src/lib/wallet-kit.ts)."
+}

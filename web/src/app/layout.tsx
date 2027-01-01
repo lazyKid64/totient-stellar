@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import PromptAlertHost from "@/components/PromptAlertHost";
+import WalletWindowHost from "@/components/WalletWindowHost";
 import "./globals.css";
 import "./theme.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <PromptAlertHost />
+        <WalletWindowHost />
       </body>
     </html>
   );

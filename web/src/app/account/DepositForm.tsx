@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Button from "@/components/ui/button";
-import { WALLET_MISSING, callWithWallet, connectWallet, hasWallet } from "@/lib/wallet";
+import { callWithWallet, connectWallet } from "@/lib/wallet";
 import { read } from "@/lib/api";
 import { HEX32 } from "@/lib/formats";
 import { fmtXlm, parseXlm, STROOPS } from "@/lib/xlm";
@@ -36,7 +36,6 @@ export default function DepositForm({ session, stats, to, setTo, actions }: Depo
         `Totient Account holds at most ${fmtXlm(stats.maxTotal)} in total. Room left: ${fmtXlm(room)}.`,
       );
     }
-    if (!(await hasWallet())) return actions.refuse("Stellar wallet not found", WALLET_MISSING);
 
     return actions.run("Deposit refused", async () => {
       // Coins sent to an identity nobody owns would stay locked, so check that

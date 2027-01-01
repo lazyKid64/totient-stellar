@@ -84,7 +84,7 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 1. **Sign in** at [/app](https://totient-stellar.vercel.app/app). The page shows each rule the contract checked and links to the transaction.
 2. **Vote** at [/poll](https://totient-stellar.vercel.app/poll), then try to vote again.
 3. **Press "Try to break it"** at [/app](https://totient-stellar.vercel.app/app). It replays your own token and signatures, and the contract refuses them.
-4. **Send a gift** at [/account](https://totient-stellar.vercel.app/account): a link that anyone with a Google account can claim. Fund the account first with a testnet wallet such as [Freighter](https://www.freighter.app).
+4. **Send a gift** at [/account](https://totient-stellar.vercel.app/account): a link that anyone with a Google account can claim. Fund the account first with a testnet wallet: the picker offers [Varial](https://varialwallet.com) (formerly Freighter), xBull, Albedo, Rabet and Hana.
 5. **Run an attack** at [/lab](https://totient-stellar.vercel.app/lab): 15 forged tokens, each refused by a different rule.
 6. **Check a login yourself** at [/check](https://totient-stellar.vercel.app/check). Your browser verifies the public transaction with the keys Google publishes.
 7. **Open your smart wallet** at [/wallet](https://totient-stellar.vercel.app/wallet): your own `C...` address for USDC and XLM. Add a passkey there as a second key.
@@ -222,9 +222,10 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 
 ### 10. Wallet link
 
-**What it does.** When you are ready for a real wallet, link a Stellar wallet such as [Freighter](https://www.freighter.app) to your Google identity and keep everything you did before. A linked wallet can vote, sign and withdraw for that identity.
+**What it does.** When you are ready for a real wallet, link a Stellar wallet to your Google identity and keep everything you did before. You pick it from a list: Varial (formerly Freighter), xBull, Albedo, Rabet or Hana. Albedo and xBull need no extension. A linked wallet can vote, sign and withdraw for that identity.
 
 **How it works.**
+- The list is [Stellar Wallets Kit](https://stellarwalletskit.dev). Every button on the site that uses your own wallet opens it, and we offer only wallets that can sign for testnet.
 - The wallet itself calls `link_wallet` with a fresh Google token whose nonce names that wallet.
 - A link therefore needs both the wallet's approval and a fresh Google sign-in. A stolen session key alone can't link anything.
 - Links last 90 days. A new link replaces the old one, and `unlink` removes it. Apps read links with `identity_of(wallet)`.
@@ -281,7 +282,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 
 ### 18. Sponsored fees for wallet users
 
-**What it does.** People who sign with their own wallet, such as Freighter, don't pay network fees either.
+**What it does.** People who sign with their own wallet, such as Varial or Albedo, don't pay network fees either.
 
 **How it works.**
 - The wallet signs its own transaction as usual. The relayer then wraps it in a Stellar fee bump, which pays the fee and can't change anything inside.

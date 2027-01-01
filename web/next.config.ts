@@ -36,6 +36,7 @@ const CHECK_CSP = cspWith(" https://www.googleapis.com");
 const PROVING = [
   { key: "Content-Security-Policy", value: cspWith(" data:", true) },
   { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 // /cashout talks to the anchor itself, so our server never sees its token.

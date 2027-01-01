@@ -6,16 +6,15 @@
 // address; on return the wallet itself sends link_wallet with that
 // token. A stolen session key cannot link anything.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { callWithWallet, connectWallet } from "@/lib/wallet";
+import { callWithWallet, connectWallet, resumeWallet } from "@/lib/wallet";
 import { promptAlertFromError } from "@/lib/alert";
-import { WALLET_SITE } from "@/lib/config";
 import { googleAuthUrl } from "@/lib/oauth";
 import { newPending, nonceFor } from "@/lib/session";
 import Button from "@/components/ui/button";
 
 /** After Google returns: the wallet sends LinkWallet with the token. */
 export async function finishLink(wallet: string, token: string, pub: string, exp: number): Promise<string> {
-  const addr = await connectWallet();
+  const addr = await resumeWallet(wallet);
   if (addr !== wallet)
     throw new Error(`Your wallet is on ${addr}, but this sign-in was made for ${wallet}. Switch accounts and try again.`);
   await callWithWallet(addr, {
@@ -60,8 +59,9 @@ export default function LinkWallet({ optional = false, autoStart = false }: { op
         Link a Stellar wallet {optional && "(optional)"}
       </h2>
       <p className="muted" style={{ fontSize: 14, margin: "0 0 14px" }}>
-        Contracts can then look up which Google identity owns a Stellar address. Your wallet sends <span className="mono">link_wallet</span>{" "}
-        and pays its fee. You approve with Google for this wallet only, so a stolen session key can never link a wallet.
+        Pick Varial (formerly Freighter), xBull, Albedo, Rabet or Hana. Contracts can then look up which Google identity owns a Stellar
+        address. Your wallet sends <span className="mono">link_wallet</span> and pays its fee. You approve with Google for this wallet only,
+        so a stolen session key can never link a wallet.
       </p>
       <Button variant="dark" style={{ width: "100%" }} onClick={() => void link()} disabled={state.kind === "busy"}>
         {state.kind === "busy" ? "Connecting…" : "Link my wallet"}
@@ -69,14 +69,6 @@ export default function LinkWallet({ optional = false, autoStart = false }: { op
       {state.text && (
         <p className={failed ? "notice err" : "notice"} role={failed ? "alert" : "status"} style={{ marginTop: 12 }}>
           {state.text}
-          {failed && state.text.includes("not found") && (
-            <>
-              {" "}
-              <a href={WALLET_SITE} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--ink)" }}>
-                Get the wallet ↗
-              </a>
-            </>
-          )}
         </p>
       )}
     </div>
