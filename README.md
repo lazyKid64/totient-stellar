@@ -18,6 +18,7 @@
 <p align="center">
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
   <a href="https://totient-stellar.vercel.app/drop"><strong>Crowd drop</strong></a> ·
+  <a href="https://totient-stellar.vercel.app/wallet"><strong>Smart wallet</strong></a> ·
   <a href="JUDGE.md"><strong>3-minute tour</strong></a> ·
   <a href="#how-to-run-it"><strong>Run it</strong></a> ·
   <a href="#feature-guide">Feature guide</a> ·
@@ -65,7 +66,7 @@ Besides the [crowd drop](#crowd-drop-one-link-pays-a-whole-crowd), people can us
 | **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
 | **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer |
 | **Rules checked on chain** | 20 |
-| **What you can do with it** | Crowd drops, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
+| **What you can do with it** | Crowd drops in XLM or USDC, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
 
 ## How to run it
 
@@ -123,6 +124,9 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [16. Crowd drop](#16-crowd-drop) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop`](contracts/drop/src/lib.rs) |
 | [17. Badges](#17-badges) | [/badge](https://totient-stellar.vercel.app/badge) | [`badge`](contracts/badge/src/lib.rs) |
 | [18. Sponsored fees for wallet users](#18-sponsored-fees-for-wallet-users) | any action signed in a wallet | [`relayer.ts`](web/src/lib/relayer.ts) |
+| [19. Smart wallet](#19-smart-wallet) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs), [`factory`](contracts/factory/src/lib.rs) |
+| [20. Passkey as a second key](#20-passkey-as-a-second-key) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs) |
+| [21. USDC crowd drops](#21-usdc-crowd-drops) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop.rs`](contracts/factory/src/drop.rs) |
 
 ### 1. Google sign-in checked on chain
 
@@ -286,6 +290,35 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - Before paying, the server checks that the transaction calls a Totient contract and simulates it, so a call that would fail costs nobody anything.
 - Each wallet gets up to 10 sponsored transactions an hour, within the relayer's daily budget. After that, the same signed transaction is sent with the wallet paying.
 
+### 19. Smart wallet
+
+**What it does.** Gives each Google account its own Stellar address, a `C...` contract that holds and sends USDC and XLM. There is no seed phrase and no fee for the user.
+
+**How it works.**
+- The factory works out the address from the identity, so it exists on paper before the contract does. People can be paid first and create the wallet later.
+- The wallet is a Stellar custom account. When a token contract asks it to approve a transfer, its `__check_auth` calls Totient's `authorize` and checks that the identity is the owner.
+- The browser builds the authorization itself and signs its hash, which covers the coin, the amount, the receiver, the network and an end time. The relayer sends it and can't change any of them.
+- It is separate from the Totient Account, which holds XLM only. Your session must be live to send, so sign in again after it ends.
+- Honest limit: this is testnet USDC, which has no value.
+
+### 20. Passkey as a second key
+
+**What it does.** Adds your face, fingerprint or security key to the smart wallet. After that, a stolen Google login alone can't move the money.
+
+**How it works.**
+- The passkey's P-256 public key is stored in the wallet contract, and the contract checks each WebAuthn signature itself. The challenge is the same hash that the session key approves.
+- It requires that the device verified the user, and it refuses a signature made for any other payment.
+- Lost it? Your Google login can ask for its removal, which takes three days. During that time the passkey can cancel it, so a thief who only has your Google login can be stopped.
+- Honest limit: a passkey belongs to the website's domain, so this one works on totient-stellar.vercel.app only.
+
+### 21. USDC crowd drops
+
+**What it does.** The crowd drop, paid in USDC. Each share goes into the person's smart wallet, even if they have not created it yet.
+
+**How it works.**
+- `create_drop` takes the full amount from the sender's wallet at once. `claim_drop` pays one share per Google account, and `refund_drop` returns the rest to the sender after the end.
+- The contract takes any Stellar token. The app offers Circle's testnet USDC.
+
 ## Add it to your contract
 
 Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
@@ -377,6 +410,7 @@ The contracts have no upgrade function, so nobody can change their code.
 | guestbook | [`CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD`](https://stellar.expert/explorer/testnet/contract/CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD) | A small example of an app that uses Totient |
 | account | [`CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB`](https://stellar.expert/explorer/testnet/contract/CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB) | Holds XLM for a Google identity, with payments and gift links |
 | drop | [`CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2`](https://stellar.expert/explorer/testnet/contract/CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2) | Pays a crowd from one link, one share per Google account |
+| factory | [`CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ`](https://stellar.expert/explorer/testnet/contract/CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ) | Creates smart wallets and pays USDC crowd drops |
 | org | [`CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI`](https://stellar.expert/explorer/testnet/contract/CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI) | Company votes by private invite |
 | lab | [`CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK`](https://stellar.expert/explorer/testnet/contract/CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK) | Runs forged tokens against the login rules |
 
@@ -384,7 +418,8 @@ The contracts have no upgrade function, so nobody can change their code.
 - A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
 - A real Google user with no wallet [claims a share of the demo crowd drop](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
 - A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
-- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
+- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958). For the smart wallet, where XLM stands in for USDC: [a drop claimed into a wallet](https://stellar.expert/explorer/testnet/tx/8071ac01b9c58b18449fbf949b3af3d1689f6c6a55939350bc34dacb3e5b6236), [the wallet created after it was paid](https://stellar.expert/explorer/testnet/tx/6cd2e3509f6f54b71943c840d7ff81ea2a603798f674acc422c248abbb63eefc), [a payment from it](https://stellar.expert/explorer/testnet/tx/02c21aa3dbe922f53e5a57fc9d0c54136aabc0b7875171d49037d9064deb0681).
+- On the live contracts, [600 testnet USDC locked in the demo USDC drop](https://stellar.expert/explorer/testnet/tx/a0ed6a7159b0de51d4d3d77ef5716e73e47dce9ad5bdeac95650dda833034929).
 
 <details>
 <summary><strong>Measured costs on Stellar testnet</strong></summary>
@@ -403,6 +438,9 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Make a crowd drop (paid by the sender) | 0.9M | 0.084 |
 | Claim a share of a crowd drop | 4.3M | 0.016 – 0.031 |
 | Get a badge | 2.3M | 0.020 – 0.037 |
+| Create a smart wallet | 1.6M | 0.034 |
+| Send from a smart wallet | 2.6M | 0.001 |
+| Claim a share of a USDC drop | 2.7M | 0.038 |
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
@@ -457,7 +495,7 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`contracts/`](contracts) | Nine Soroban contracts, three libraries and their tests |
+| [`contracts/`](contracts) | Eleven Soroban contracts, three libraries and their tests |
 | [`web/`](web) | The Next.js app, with the relayer in its API routes |
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |
 | [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
