@@ -24,3 +24,4 @@ totient-poll = { path = "../poll" }
 
 [dev-dependencies]
 totient-lab = { path = "../lab" }
+totient-private-login = { path = "../private-login" }

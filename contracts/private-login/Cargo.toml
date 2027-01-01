@@ -1,0 +1,17 @@
+[package]
+name = "totient-private-login"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+totient-interface = { workspace = true }
+# Pinned: it decides whether a proof is accepted. OpenZeppelin audited 0.1; the
+# zero-knowledge support used here came later and is not audited.
+ultrahonk_soroban_verifier = "=0.2.0-beta.1"
