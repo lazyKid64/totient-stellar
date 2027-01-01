@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["libs/*", "login", "keys", "poll", "guestbook", "account", "drop", "org", "lab", "tests"]
+members = ["libs/*", "login", "keys", "poll", "guestbook", "account", "badge", "drop", "org", "lab", "tests"]
 
 [workspace.package]
 version = "0.1.0"

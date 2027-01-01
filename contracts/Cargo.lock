@@ -2129,6 +2129,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "totient-badge"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "totient-interface",
+]
+
+[[package]]
 name = "totient-drop"
 version = "0.1.0"
 dependencies = [
@@ -2205,6 +2213,7 @@ dependencies = [
  "serde_json",
  "soroban-sdk",
  "totient-account",
+ "totient-badge",
  "totient-drop",
  "totient-guestbook",
  "totient-interface",

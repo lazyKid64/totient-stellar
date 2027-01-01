@@ -56,6 +56,7 @@ LAB=$(deploy lab --login "$LOGIN")
 POLL=$(deploy poll --login "$LOGIN" --admin "$ADMIN")
 GUESTBOOK=$(deploy guestbook --login "$LOGIN")
 ACCOUNT=$(deploy account --login "$LOGIN" --keys "$KEYS" --xlm "$XLM")
+BADGE=$(deploy badge --login "$LOGIN")
 DROP=$(deploy drop --login "$LOGIN" --account "$ACCOUNT" --xlm "$XLM")
 ORG=$(deploy org --login "$LOGIN")
 
@@ -73,6 +74,7 @@ cat >"$OUT" <<JSON
     "poll": "$POLL",
     "guestbook": "$GUESTBOOK",
     "account": "$ACCOUNT",
+    "badge": "$BADGE",
     "drop": "$DROP",
     "org": "$ORG",
     "lab": "$LAB",
