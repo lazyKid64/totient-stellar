@@ -22,8 +22,9 @@ const SAMPLE = "email,id,amount\nana@example.com,ana,1.5\nben@example.com,ben,2\
  *  Stellar wallet, and hands over one link per row. */
 export default function MakePayout({ onList }: { onList: (list: Linked) => void }) {
   const [list, setList] = useState<List | null>(null);
+  const [from, setFrom] = useState("");
   const [title, setTitle] = useState("");
-  const [coin, setCoin] = useState<Coin>("USDC");
+  const [coin, setCoin] = useState<Coin>("XLM");
   const [life, setLife] = useState(LIVES[1].s);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export default function MakePayout({ onList }: { onList: (list: Linked) => void 
     if (!file) return;
     setErr(null);
     setList(null);
+    setFrom(file.name);
     try {
       if (file.size > 1_000_000) throw new Error("The file is larger than 1 MB.");
       const text = await file.text();
@@ -98,7 +100,7 @@ export default function MakePayout({ onList }: { onList: (list: Linked) => void 
       {list && (
         <>
           <p role="status" style={{ margin: 0 }}>
-            <strong>{list.rows.length === 1 ? "1 person" : `${list.rows.length.toLocaleString("en")} people`}</strong>,{" "}
+            <strong>{list.rows.length === 1 ? "1 person" : `${list.rows.length.toLocaleString("en")} people`}</strong> in {from},{" "}
             {fmtCoin(totalOf(list.rows), coin)} in total.
           </p>
           <div>
@@ -110,8 +112,8 @@ export default function MakePayout({ onList }: { onList: (list: Linked) => void 
                 Pay in
               </span>
               <select value={coin} onChange={(e) => setCoin(e.target.value as Coin)} style={FIELD}>
-                <option value="USDC">USDC</option>
                 <option value="XLM">XLM</option>
+                <option value="USDC">USDC</option>
               </select>
             </label>
             <label style={{ display: "grid", gap: 6 }}>

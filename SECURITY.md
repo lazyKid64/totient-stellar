@@ -55,6 +55,14 @@ A separate contract, [`private-login`](contracts/private-login), takes a zero-kn
 - **No limits.** Unlike the Totient Account, the wallet contract has no cap on what it holds, and the registry's pause does not stop sessions that are already open.
 - **What you approve** is a hash. The browser shows the payment, so a hacked site could show one payment and ask for another.
 
+## List payouts
+
+- **A link is money.** Whoever opens a link first and signs in gets that row. Links hold their key after the `#`, which browsers do not send to servers, but the sender's file holds all of them.
+- **What the sender must trust:** the website's code, which makes the keys in their browser. The contract never sees emails or phone numbers.
+- **What a person must trust:** nothing about the sender is checked, and the payout's name is text they typed. The money is locked before any link works, and the sender can't take it back before the end.
+- **A list that adds up to more than was locked** pays until the money runs out. It can't touch another payout's money.
+- **The sender learns** the wallet address of each person who claims, and so can see what that wallet does on the public chain.
+
 ## Sponsored fees and cash out
 
 - **Sponsored fees.** The relayer wraps a transaction that your wallet already signed. It can't change it, and it pays only for calls to Totient's contracts.
@@ -69,7 +77,7 @@ A separate contract, [`private-login`](contracts/private-login), takes a zero-kn
 - **Script injected in the page** could sign while the page is open. The key cannot be copied out of the browser, a session lasts at most an hour, and linking a wallet always takes a new Google sign-in.
 - **Spending limits without Redis.** The relayer's limits are in memory unless Redis is set up, so they are weaker on a host with several instances.
 
-Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total. A crowd drop holds at most 1,000 XLM or 1,000 USDC.
+Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total. A crowd drop or a list payout holds at most 1,000 XLM or 1,000 USDC.
 
 ## How it is tested
 

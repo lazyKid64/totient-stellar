@@ -21,6 +21,7 @@ Everything here runs on Stellar testnet with free test XLM.
 ## If you have more time
 
 - [/wallet](https://totient-stellar.vercel.app/wallet): your own Stellar address for USDC and XLM, controlled by your Google account. Add a passkey as a second key.
+- [/payout](https://totient-stellar.vercel.app/payout): pay a list from a Stellar Disbursement Platform file, each person their own amount, and get a file back that the platform accepts.
 - [/badge](https://totient-stellar.vercel.app/badge): one badge per Google account that can't be moved.
 - [/cashout](https://totient-stellar.vercel.app/cashout): send USDC or XLM to Stellar's public test anchor. No real money moves.
 - [/org](https://totient-stellar.vercel.app/org): a company vote, with one invite link per person.
@@ -32,6 +33,7 @@ Everything here runs on Stellar testnet with free test XLM.
 | :--- | :--- |
 | How is Google's signature checked in a contract? | [`contracts/libs/rs256`](contracts/libs/rs256/src/lib.rs), [`contracts/libs/jwt`](contracts/libs/jwt/src/lib.rs) |
 | What stops a second claim? | [`claim` in `contracts/drop`](contracts/drop/src/lib.rs) |
+| How does a list from the Stellar Disbursement Platform get paid? | [`contracts/payout`](contracts/payout/src/lib.rs), [`web/src/lib/payout.ts`](web/src/lib/payout.ts) |
 | How does a Google account control a wallet, with a passkey? | [`contracts/wallet`](contracts/wallet/src/lib.rs), [`contracts/factory`](contracts/factory/src/lib.rs) |
 | How does private sign-in work? | [the circuit](circuits/private-login/README.md), [`contracts/private-login`](contracts/private-login/src/lib.rs) |
 | How does the wallet talk to an anchor? | [`web/src/lib/anchor.ts`](web/src/lib/anchor.ts) |

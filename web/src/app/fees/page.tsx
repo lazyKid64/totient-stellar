@@ -21,6 +21,8 @@ const COSTS: [string, string, string][] = [
   ["Create a smart wallet", "1.6 million", "0.034"],
   ["Send USDC from a smart wallet", "2.6 million", "0.001"],
   ["Claim a share of a USDC drop", "2.7 million", "0.038"],
+  ["Make a list payout", "1.0 million", "0.088"],
+  ["Claim from a list payout", "4.4 million", "0.028"],
   ["Open a company vote", "2.6 million", "0.063"],
   ["Cast an invited vote", "3.6 million", "0.025"],
   ["Sign out", "1.7 million", "0.001"],

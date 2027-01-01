@@ -54,7 +54,7 @@ People can use that one sign-in on testnet to do real things: claim a share of a
 | **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
 | **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer, also for people who sign with their own wallet |
 | **Rules checked on chain** | 20 |
-| **What you can do with it** | Crowd drops in XLM or USDC, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link, private sign-in with a zero-knowledge proof, and a cash-out demo with Stellar's test anchor |
+| **What you can do with it** | Crowd drops in XLM or USDC, list payouts from a Stellar Disbursement Platform file, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link, private sign-in with a zero-knowledge proof, and a cash-out demo with Stellar's test anchor |
 
 ## How to run it
 
@@ -91,7 +91,8 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 7. **Open your smart wallet** at [/wallet](https://totient-stellar.vercel.app/wallet): your own `C...` address for USDC and XLM. Add a passkey there as a second key.
 8. **Get your badge** at [/badge](https://totient-stellar.vercel.app/badge), then ask for a second one.
 9. **Sign in privately** at [/private](https://totient-stellar.vercel.app/private) and vote. Your browser makes the proof, which takes a few seconds on a computer.
-10. **Cash out** at [/cashout](https://totient-stellar.vercel.app/cashout) with Stellar's test anchor. No real money moves, so don't type real bank details.
+10. **Pay a list** at [/payout](https://totient-stellar.vercel.app/payout): download the sample list, lock the total with a testnet wallet, and open one of the links.
+11. **Cash out** at [/cashout](https://totient-stellar.vercel.app/cashout) with Stellar's test anchor. No real money moves, so don't type real bank details.
 
 ## Feature guide
 
@@ -122,6 +123,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [21. USDC crowd drops](#21-usdc-crowd-drops) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop.rs`](contracts/factory/src/drop.rs) |
 | [22. Cash out through an anchor](#22-cash-out-through-an-anchor) | [/cashout](https://totient-stellar.vercel.app/cashout) | [`anchor.ts`](web/src/lib/anchor.ts) |
 | [23. Private sign-in](#23-private-sign-in) | [/private](https://totient-stellar.vercel.app/private) | [circuit](circuits/private-login), [`private-login`](contracts/private-login/src/lib.rs) |
+| [24. List payouts for the Stellar Disbursement Platform](#24-list-payouts-for-the-stellar-disbursement-platform) | [/payout](https://totient-stellar.vercel.app/payout) | [`payout`](contracts/payout/src/lib.rs), [`payout.ts`](web/src/lib/payout.ts) |
 
 ### 1. Crowd drop
 
@@ -357,6 +359,25 @@ A whole private sign-in uses 123.3M CPU instructions, under a third of what one 
 - All actions of one private identity are linked to each other, and the time of a sign-in is public.
 - Nobody has audited the circuit or the zero-knowledge mode of the verifier. A mistake there could let someone forge a login, so it is a separate contract that nothing else trusts. [SECURITY.md](SECURITY.md#private-sign-in) has the details.
 
+### 24. List payouts for the Stellar Disbursement Platform
+
+**The problem.** The [Stellar Disbursement Platform](https://github.com/stellar/stellar-disbursement-platform-backend) (SDP) is the Stellar Development Foundation's open-source tool for paying many people at once. It is built for organisations: you run a server that holds everyone's contact details, and each person registers a wallet or makes a passkey wallet there before they are paid. A crowd drop needs no server of yours, but pays everyone the same.
+
+**What it does.** Bring the CSV file you would upload to SDP. Totient locks the total and gives you one private link per person, each for that person's own amount. They sign in with Google and the money is in their smart wallet. Then download a file with everyone's wallet address filled in, which SDP accepts as it is, so SDP can pay the same people next time with no registration step.
+
+**How it works.**
+- The file is read in your browser. It uses SDP's columns (`email` or `phone`, `id`, `amount`, optional `paymentID`) and SDP's rules for them. Emails and phone numbers are never sent to our server or put on chain, and SDP's `verification` column is not read at all.
+- The browser makes one key per row and a Merkle tree over the keys and amounts. `create` stores only the 32-byte root and takes the total from your wallet, so a list of 1,000 costs the same as a list of 10.
+- `claim` checks that the row is in the tree, that neither the row nor the Google account was paid before, and that the link's key signed for this identity, so nobody who sees a claim can take it. It pays the address that the factory gives for that identity.
+- The root can't prove what the amounts add up to, so the contract also refuses to pay out more than that sender locked.
+- `wallets` returns the wallet each row was paid to, and the browser joins it with your list to write the file for SDP. SDP takes contract addresses (`C...`) for its "email (or phone) and wallet address" disbursements.
+- `refund` returns what nobody claimed to the sender after the end.
+- Limits in this beta: 0.01 or more each, up to 1,000 people and 1,000 XLM or USDC per payout.
+
+**How far it is tested with SDP.** We ran files that Totient exports through the header check, parser and validator in SDP's own source code (its main repository on 28 December 2026), and every row was accepted. We have not run a payout on a live SDP server.
+
+**Honest limits.** You send the links yourself, and whoever opens a link first gets that row. The chain shows each amount and wallet once it is claimed, but not whose they are. If you lose the links file, unclaimed money comes back to you only after the end.
+
 ## Add it to your contract
 
 Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
@@ -449,6 +470,7 @@ The contracts have no upgrade function, so nobody can change their code.
 | account | [`CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB`](https://stellar.expert/explorer/testnet/contract/CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB) | Holds XLM for a Google identity, with payments and gift links |
 | drop | [`CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2`](https://stellar.expert/explorer/testnet/contract/CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2) | Pays a crowd from one link, one share per Google account |
 | factory | [`CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ`](https://stellar.expert/explorer/testnet/contract/CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ) | Creates smart wallets and pays USDC crowd drops |
+| payout | [`CA2UH5AVS2YC6ZSLXPQN2DKCOJJ7NBLXQWSPVC6BU57MSVGEI3PX7ZYS`](https://stellar.expert/explorer/testnet/contract/CA2UH5AVS2YC6ZSLXPQN2DKCOJJ7NBLXQWSPVC6BU57MSVGEI3PX7ZYS) | Pays a list of people, each their own amount |
 | org | [`CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI`](https://stellar.expert/explorer/testnet/contract/CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI) | Company votes by private invite |
 | private login | [`CD7KHU7TRXV2HXNXYO2FEQAQAU7UKL3EXW6VWNNTO6SI67TRFVDFZQPY`](https://stellar.expert/explorer/testnet/contract/CD7KHU7TRXV2HXNXYO2FEQAQAU7UKL3EXW6VWNNTO6SI67TRFVDFZQPY) | Checks zero-knowledge proofs of Google tokens, holds private sessions |
 | private poll | [`CALQSB3ZBLIIXGCRNKNMJQ7RBAZVRPCXR7V7ZW5QU2FJQN5AVCYPA57A`](https://stellar.expert/explorer/testnet/contract/CALQSB3ZBLIIXGCRNKNMJQ7RBAZVRPCXR7V7ZW5QU2FJQN5AVCYPA57A) | The poll contract, for private sign-ins only |
@@ -458,9 +480,9 @@ The contracts have no upgrade function, so nobody can change their code.
 - A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
 - A real Google user with no wallet [claims a share of the demo crowd drop](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
 - A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
-- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958). For the smart wallet, where XLM stands in for USDC: [a drop claimed into a wallet](https://stellar.expert/explorer/testnet/tx/8071ac01b9c58b18449fbf949b3af3d1689f6c6a55939350bc34dacb3e5b6236), [the wallet created after it was paid](https://stellar.expert/explorer/testnet/tx/6cd2e3509f6f54b71943c840d7ff81ea2a603798f674acc422c248abbb63eefc), [a payment from it](https://stellar.expert/explorer/testnet/tx/02c21aa3dbe922f53e5a57fc9d0c54136aabc0b7875171d49037d9064deb0681).
+- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958), [a list payout](https://stellar.expert/explorer/testnet/tx/912bac1bdad462571da185a87ad999f7513c64acd72729734a27d56ab65539ba) and [a claim from it](https://stellar.expert/explorer/testnet/tx/3954f26652d33edb0f56b5c252f737b8d8d84a7992f63a348f898143e12b268a). For the smart wallet, where XLM stands in for USDC: [a drop claimed into a wallet](https://stellar.expert/explorer/testnet/tx/8071ac01b9c58b18449fbf949b3af3d1689f6c6a55939350bc34dacb3e5b6236), [the wallet created after it was paid](https://stellar.expert/explorer/testnet/tx/6cd2e3509f6f54b71943c840d7ff81ea2a603798f674acc422c248abbb63eefc), [a payment from it](https://stellar.expert/explorer/testnet/tx/02c21aa3dbe922f53e5a57fc9d0c54136aabc0b7875171d49037d9064deb0681).
 - From the same test, a [private sign-in](https://stellar.expert/explorer/testnet/tx/d94119e01bc7b6852d64af0d90174b4d895017d865143eb96c6e5bc8e23557ef), proved in a real browser. Its public data holds a proof and a private identity, and no account number.
-- On the live contracts, [600 testnet USDC locked in the demo USDC drop](https://stellar.expert/explorer/testnet/tx/a0ed6a7159b0de51d4d3d77ef5716e73e47dce9ad5bdeac95650dda833034929).
+- On the live contracts, [a list payout for three people](https://stellar.expert/explorer/testnet/tx/8bee49d2d0e734511d358d85224d61054ab54fe12b1dd17f58864435a665be16), made by us to test the page, and [600 testnet USDC locked in the demo USDC drop](https://stellar.expert/explorer/testnet/tx/a0ed6a7159b0de51d4d3d77ef5716e73e47dce9ad5bdeac95650dda833034929).
 
 <details>
 <summary><strong>Measured costs on Stellar testnet</strong></summary>
@@ -482,6 +504,8 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Create a smart wallet | 1.6M | 0.034 |
 | Send from a smart wallet | 2.6M | 0.001 |
 | Claim a share of a USDC drop | 2.7M | 0.038 |
+| Make a list payout | 1.0M | 0.088 |
+| Claim from a list payout | 4.4M | 0.028 |
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
@@ -517,6 +541,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 - **The normal sign-in shows your Google account number.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. [Private sign-in](#23-private-sign-in) hides the number, but only the private poll uses it so far.
 - **One Google account is not one person.** People can own several.
 - **Nobody outside the team has audited it.**
+- **List payouts are not tested against a live SDP server.** SDP's own code accepts the files, but nobody has run both together.
 - Nothing in the app is mocked. Only the automated tests use a stand-in for Google's signing key.
 
 Based on the author's earlier Totient design; all Stellar code was written for this hackathon.
@@ -539,7 +564,7 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`contracts/`](contracts) | Twelve Soroban contracts, three libraries and their tests |
+| [`contracts/`](contracts) | Thirteen Soroban contracts, three libraries and their tests |
 | [`circuits/`](circuits) | The zero-knowledge circuit of the private sign-in |
 | [`web/`](web) | The Next.js app, with the relayer in its API routes |
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |

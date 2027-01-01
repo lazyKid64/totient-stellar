@@ -108,7 +108,7 @@ export function parseList(text: string): List {
     seen.set(who, line);
     const id = cell("id");
     if (!id || [...id].length > 64) throw new Error(`Line ${line} needs an id of 1 to 64 characters.`);
-    const amount = parseXlm(cell("amount"));
+    const amount = parseXlm(cell("amount").replace(/^\./, "0.")); // SDP takes ".1" too
     if (!amount || amount < MIN_AMOUNT) throw new Error(`Line ${line} needs an amount of 0.01 or more, with at most 7 decimals.`);
     const paymentID = at("paymentID") < 0 ? "" : cell("paymentID");
     if ([...paymentID].length > 64) throw new Error(`Line ${line} has a paymentID longer than 64 characters.`);

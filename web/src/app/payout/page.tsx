@@ -11,8 +11,8 @@ export default function PayoutPage() {
       title="List payout"
       intro={
         <>
-          A crowd drop where each person gets their own amount. Bring a CSV file made for the Stellar Disbursement Platform, and get one
-          private link per person. They sign in with Google to get paid, with no wallet to install.
+          Each person gets their own amount and their own private link. They sign in with Google to be paid, with no wallet to install. The
+          sender brings the same list that the Stellar Disbursement Platform takes.
         </>
       }
     >
