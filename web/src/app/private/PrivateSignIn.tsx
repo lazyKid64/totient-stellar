@@ -9,20 +9,11 @@ import { promptAlertFromError } from "@/lib/alert";
 import { type Receipt, send } from "@/lib/api";
 import { SALT_KEY, txUrl } from "@/lib/config";
 import { fromHex } from "@/lib/encoding";
-import { googleAuthUrl, parseReturn } from "@/lib/oauth";
-import { signNext } from "@/lib/session";
+import { parseReturn } from "@/lib/oauth";
 import { fmtXlm } from "@/lib/xlm";
 import { check, type Salt } from "@/lib/zk/account";
-import {
-  DOMAIN,
-  forgetPrivate,
-  loadPrivate,
-  newPrivatePending,
-  type PrivatePending,
-  type PrivateSession,
-  savePrivate,
-  takePrivatePending,
-} from "@/lib/zk/session";
+import { loadPrivate, onPrivate, type PrivateSession, savePrivate, setPrivateWorking } from "@/lib/zk/active";
+import { DOMAIN, endPrivate, type PrivatePending, startPrivate, takePrivatePending } from "@/lib/zk/session";
 import { circuitInputs, readToken } from "@/lib/zk/token";
 import PrivatePoll from "./PrivatePoll";
 
@@ -103,32 +94,42 @@ export default function PrivateSignIn() {
       if (!pending || pending.state !== ret.state) {
         return fail("This sign-in did not start in this tab, so it was ignored. Please try again.");
       }
+      setPrivateWorking(true);
       try {
         const session = await signIn(ret.idToken, pending, (step) => setPhase({ kind: "working", step }));
         savePrivate(session);
         setPhase({ kind: "in", session });
       } catch (e) {
         fail((e as Error).message);
+      } finally {
+        setPrivateWorking(false);
       }
     }, 0);
     return () => clearTimeout(first);
   }, [fail]);
 
-  const start = async () => {
+  // The navbar can end the session too.
+  useEffect(() => onPrivate(() => setPhase((p) => (p.kind === "in" && !loadPrivate() ? { kind: "idle" } : p))), []);
+
+  // Back from Google with the browser's Back button: nothing is running.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setPrivateWorking(false);
+      setPhase((p) => (p.kind === "working" && p.step === 0 ? { kind: "idle" } : p));
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
+  const start = () => {
     setPhase({ kind: "working", step: 0 });
-    const { state, nonce } = await newPrivatePending();
-    window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonce, state));
+    setPrivateWorking(true);
+    return startPrivate();
   };
 
   const signOut = async (session: PrivateSession) => {
-    try {
-      const signed = await signNext(session, "", "totient:logout", "This session is no longer on chain.", "privateLogin");
-      await send("/api/logout", { private: true, ...signed }, "The relayer did not end the session.");
-    } catch (e) {
-      promptAlertFromError(e, "On-chain sign out failed");
-    }
-    forgetPrivate();
-    setPhase({ kind: "idle" });
+    await endPrivate(session).catch((e) => promptAlertFromError(e, "On-chain sign out failed"));
   };
 
   return (

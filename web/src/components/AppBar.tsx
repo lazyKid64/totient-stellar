@@ -8,6 +8,7 @@ import Button from "@/components/ui/button";
 import { signInHref } from "@/lib/returnto";
 import { logoutOnChain, signOut } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
+import { setPrivateWorking, usePrivate } from "@/lib/zk/active";
 import { type DrawerItem, FEATURES_ITEMS, Icon, NAV_ICONS, PROTOCOL_ITEMS } from "./menu";
 
 type DrawerKey = "features" | "protocol" | null;
@@ -46,6 +47,12 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [session, syncSession] = useSession();
   const [authBusy, setAuthBusy] = useState(false);
+  // The private page has a session of its own, so the button is about that one there.
+  const onPrivatePage = pathname === "/private";
+  const priv = usePrivate();
+  const signedIn = onPrivatePage ? priv.session : session;
+  const signingIn = onPrivatePage && priv.working;
+  const authLabel = authBusy ? "Signing out…" : signingIn ? "Signing in…" : signedIn ? "Sign Out" : "Sign In";
   const [atTop, setAtTop] = useState(true);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -143,6 +150,18 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const handleAuth = async () => {
     close();
     setMobileOpen(false);
+    if (onPrivatePage) {
+      const { startPrivate, endPrivate } = await import("@/lib/zk/session");
+      if (!priv.session) {
+        setPrivateWorking(true);
+        return startPrivate();
+      }
+      setAuthBusy(true);
+      // As below, this works even if the chain can't be told.
+      await endPrivate(priv.session).catch(() => undefined);
+      setAuthBusy(false);
+      return;
+    }
     if (session) {
       setAuthBusy(true);
       try {
@@ -245,8 +264,14 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
         </nav>
 
         <div className="gt-actions">
-          <Button size="sm" variant={session ? "dark" : "light"} icon={null} disabled={authBusy} onClick={() => void handleAuth()}>
-            {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
+          <Button
+            size="sm"
+            variant={signedIn ? "dark" : "light"}
+            icon={null}
+            disabled={authBusy || signingIn}
+            onClick={() => void handleAuth()}
+          >
+            {authLabel}
           </Button>
           <button
             type="button"
@@ -277,8 +302,8 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
       {mobileOpen && (
         <div className="gt-mobile">
           <div className="wrap gt-mobile__list">
-            <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
-              {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
+            <button type="button" disabled={authBusy || signingIn} onClick={() => void handleAuth()}>
+              {authLabel}
             </button>
             {mobileLinks.map(([href, label]) => (
               <Link key={href} href={href} onClick={() => setMobileOpen(false)}>

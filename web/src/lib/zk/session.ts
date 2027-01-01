@@ -1,20 +1,20 @@
-// The private session of this tab, kept apart from the public one: they have
+// Starts and ends the private sign-in, kept apart from the public one: they have
 // different identities, and nothing on chain should show that both are one person.
-import type { Receipt } from "../api";
+import { send } from "../api";
 import { CONTRACTS, NETWORK_ID } from "../config";
 import { fromHex, toHex } from "../encoding";
-import { forgetKey, newKey, type NewKey, newState } from "../session";
+import { googleAuthUrl } from "../oauth";
+import { newKey, type NewKey, newState, signNext } from "../session";
+import { forgetPrivate, type PrivateSession } from "./active";
 import { domain, privateNonce } from "./token";
 
 /** Starts the state of a private sign-in, so /app can tell it from its own. */
 export const PRIVATE_STATE = "zk.";
 
 export type PrivatePending = NewKey & { state: string; blind: string };
-export type PrivateSession = NewKey & Receipt & { identity: string; /** Time the proof took, in ms. */ proving: number };
 
-// sessionStorage keys.
+// sessionStorage key.
 const PENDING = "totient.private.pending";
-const ACTIVE = "totient.private.session";
 
 /** The network and contract that a private sign-in is for. */
 export const DOMAIN = domain(NETWORK_ID, CONTRACTS.privateLogin);
@@ -27,35 +27,31 @@ export async function newPrivatePending(): Promise<{ state: string; nonce: strin
   return { state: p.state, nonce: privateNonce(DOMAIN, fromHex(p.pub), p.exp, blind) };
 }
 
-function read<T>(key: string): T | null {
+/** Reads and forgets the private sign-in that was started in this tab. */
+export function takePrivatePending(): PrivatePending | null {
+  const p = sessionStorage.getItem(PENDING);
+  sessionStorage.removeItem(PENDING);
   try {
-    return JSON.parse(sessionStorage.getItem(key) ?? "null") as T | null;
+    return JSON.parse(p ?? "null") as PrivatePending | null;
   } catch {
     return null;
   }
 }
 
-/** Reads and forgets the private sign-in that was started in this tab. */
-export function takePrivatePending(): PrivatePending | null {
-  const p = read<PrivatePending>(PENDING);
-  sessionStorage.removeItem(PENDING);
-  return p;
+/** Goes to Google for a private sign-in. Google comes back to /app, which
+ *  hands the answer to /private. */
+export async function startPrivate() {
+  const { state, nonce } = await newPrivatePending();
+  window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonce, state));
 }
 
-export function savePrivate(s: PrivateSession) {
-  sessionStorage.setItem(ACTIVE, JSON.stringify(s));
-}
-
-/** The private session of this tab, or null once it has expired. */
-export function loadPrivate(): PrivateSession | null {
-  const s = read<PrivateSession>(ACTIVE);
-  if (s && s.exp > Date.now() / 1000) return s;
-  sessionStorage.removeItem(ACTIVE);
-  return null;
-}
-
-/** Forgets the private session and its key in this browser. */
-export function forgetPrivate() {
-  forgetKey(read<PrivateSession>(ACTIVE));
-  sessionStorage.removeItem(ACTIVE);
+/** Ends the private session on chain, and forgets it here in any case. Throws
+ *  if the chain could not be told. */
+export async function endPrivate(session: PrivateSession) {
+  try {
+    const signed = await signNext(session, "", "totient:logout", "This session is no longer on chain.", "privateLogin");
+    await send("/api/logout", { private: true, ...signed }, "The relayer did not end the session.");
+  } finally {
+    forgetPrivate();
+  }
 }

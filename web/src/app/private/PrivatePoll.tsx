@@ -9,7 +9,7 @@ import { read, type Receipt, send, where } from "@/lib/api";
 import { CONTRACTS } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
 import { signNext } from "@/lib/session";
-import type { PrivateSession } from "@/lib/zk/session";
+import type { PrivateSession } from "@/lib/zk/active";
 
 type Poll = { id: number; question: string; options: string[]; counts: number[]; open: boolean };
 
