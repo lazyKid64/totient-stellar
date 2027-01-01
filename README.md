@@ -9,13 +9,15 @@
 </p>
 
 <p align="center">
-  <strong>Sign in with Google. Use Stellar apps. No wallet, no seed phrase.</strong><br />
+  <strong>One link. A whole crowd. One claim each. No wallet.</strong><br />
+  Pay a room full of people on Stellar with a single public link: they sign in with Google, and a contract pays each account once.<br />
   Totient checks Google's RS256 signature inside a Stellar smart contract, so any contract can trust which Google account is acting.<br />
   <strong>Live on Stellar testnet.</strong>
 </p>
 
 <p align="center">
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
+  <a href="JUDGE.md"><strong>3-minute tour</strong></a> ·
   <a href="#how-to-run-it"><strong>Run it</strong></a> ·
   <a href="#feature-guide">Feature guide</a> ·
   <a href="#live-on-stellar-testnet">Contracts</a> ·
@@ -36,7 +38,9 @@
 
 Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Stellar contract verifies the sign-in itself: no identity oracle, no company server holding your keys, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
 
-With that one sign-in, people can already do real things on testnet: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
+That also answers a question every giveaway, class and community payout has: how do you pay many people once each, when one person can make a thousand wallets? With a [crowd drop](#16-crowd-drop), you lock the XLM and share one link or QR code. The contract gives each Google account one share and refuses a second claim. The link holds no secret, so it can go on a poster.
+
+With the same sign-in, people can do other real things on testnet: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
 
 **Who it is for:** people who have a Google account but no wallet, and contract developers who need "one per person" without running a login server.
 
@@ -74,6 +78,7 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 
 ### What to try
 
+0. **Claim a crowd drop** at [/drop](https://totient-stellar.vercel.app/drop), then press "Try to claim again" and see the contract's rule refuse you.
 1. **Sign in** at [/app](https://totient-stellar.vercel.app/app). The page shows each rule the contract checked and links to the transaction.
 2. **Vote** at [/poll](https://totient-stellar.vercel.app/poll), then try to vote again.
 3. **Press "Try to break it"** at [/app](https://totient-stellar.vercel.app/app). It replays your own token and signatures, and the contract refuses them.
@@ -102,6 +107,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [13. Check a login yourself](#13-check-a-login-yourself) | [/check](https://totient-stellar.vercel.app/check) | [`txcheck.ts`](web/src/lib/txcheck.ts) |
 | [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | [/trust](https://totient-stellar.vercel.app/trust), [/verify](https://totient-stellar.vercel.app/verify) | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
 | [15. Contract builder](#15-contract-builder) | [/build](https://totient-stellar.vercel.app/build) | [`presets.ts`](web/src/app/build/presets.ts) |
+| [16. Crowd drop](#16-crowd-drop) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop`](contracts/drop/src/lib.rs) |
 
 ### 1. Google sign-in checked on chain
 
@@ -233,6 +239,19 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 
 **How it works.** The templates use `authorize` for walletless users and `identity_of` for wallets, and CI compiles every one of them.
 
+### 16. Crowd drop
+
+**What it does.** Lock XLM for a number of equal shares and get one public link and QR code for everyone. Each person signs in with Google and claims one share into their Totient Account, without a wallet or a fee. When the drop has ended, unclaimed shares go back to the wallet that paid for them.
+
+**How it works.**
+- `create` is called by the sender's wallet, and the contract takes the full amount at once. The sender can't take it back while the drop is open.
+- `claim` calls `authorize` with the action `drop:claim:<number>`, records the identity it returns, and deposits the share for that identity in the account contract. A second claim from the same Google account is refused, from any browser.
+- The link holds only the drop's number. Unlike a gift link, seeing it gives nobody more than their own share, so it can be posted in public.
+- The relayer sends the claim but can't redirect it: the share goes to the identity that signed.
+- `refund` works only after the end, once, and only pays the sender. Anyone can call it.
+- Limits in this beta: 0.1 to 50 XLM each, up to 1,000 people and 1,000 XLM per drop, open for 10 minutes to 30 days.
+- Honest limit: someone with several Google accounts can claim once with each. That is harder than making wallets, but it is not proof of one person.
+
 ## Add it to your contract
 
 Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
@@ -322,13 +341,14 @@ The contracts have no upgrade function, so nobody can change their code.
 | poll | [`CD6W2M7B5FY24UDRA6JESYLP2AMRBS2R7ENUYVLF6REEMUC5GIJJK2AX`](https://stellar.expert/explorer/testnet/contract/CD6W2M7B5FY24UDRA6JESYLP2AMRBS2R7ENUYVLF6REEMUC5GIJJK2AX) | One vote per Google account |
 | guestbook | [`CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD`](https://stellar.expert/explorer/testnet/contract/CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD) | A small example of an app that uses Totient |
 | account | [`CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB`](https://stellar.expert/explorer/testnet/contract/CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB) | Holds XLM for a Google identity, with payments and gift links |
+| drop | [`CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2`](https://stellar.expert/explorer/testnet/contract/CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2) | Pays a crowd from one link, one share per Google account |
 | org | [`CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI`](https://stellar.expert/explorer/testnet/contract/CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI) | Company votes by private invite |
 | lab | [`CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK`](https://stellar.expert/explorer/testnet/contract/CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK) | Runs forged tokens against the login rules |
 
 **Transactions to look at**
 - A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
 - A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
-- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
+- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
 
 <details>
 <summary><strong>Measured costs on Stellar testnet</strong></summary>
@@ -344,6 +364,8 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Pay another Google account | 3.4M | 0.016 |
 | Make a gift link | 3.6M | 0.036 – 0.053 |
 | Claim a gift | 4.4M | 0.001 |
+| Make a crowd drop (paid by the sender) | 0.9M | 0.084 |
+| Claim a share of a crowd drop | 4.3M | 0.016 – 0.031 |
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
@@ -380,7 +402,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 
 ## What was made for this hackathon
 
-The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the seven contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
+The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the eight contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
 
 ## Roadmap
 
@@ -400,7 +422,7 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`contracts/`](contracts) | Seven Soroban contracts, three libraries and their tests |
+| [`contracts/`](contracts) | Eight Soroban contracts, three libraries and their tests |
 | [`web/`](web) | The Next.js app, with the relayer in its API routes |
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |
 | [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
