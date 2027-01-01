@@ -1,0 +1,16 @@
+[package]
+name = "totient-login"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["alloc"] }
+jwt = { workspace = true }
+rs256 = { workspace = true }
+totient-interface = { workspace = true }
