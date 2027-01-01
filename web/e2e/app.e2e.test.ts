@@ -8,7 +8,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { Keypair, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import { SignJWT } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CLIENT_ID, CONTRACTS, LINK_SUFFIX, NETWORK_ID, PASSPHRASE } from "@/lib/config";
+import { CLIENT_ID, CONTRACTS, LINK_SUFFIX, NETWORK_ID, PASSPHRASE, SALT_KEY } from "@/lib/config";
 import {
   actionMessage,
   cancelGiftAction,
@@ -31,6 +31,11 @@ import { signAction } from "@/lib/guestbook";
 import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
 import { checkLogin } from "@/lib/txcheck";
 import { STROOPS } from "@/lib/xlm";
+import { check, type Salt } from "@/lib/zk/account";
+import { prove } from "@/lib/zk/prove";
+import { DOMAIN } from "@/lib/zk/session";
+import { KID, payloadText, sign } from "@/lib/zk/testkit";
+import { circuitInputs, privateNonce } from "@/lib/zk/token";
 
 const WEB = process.env.E2E_WEB!;
 const GOOGLE = createPrivateKey(readFileSync(process.env.E2E_KEY!));
@@ -116,7 +121,7 @@ const bob = new Visitor(`2${Date.now()}`);
 const wallet = Keypair.random();
 
 beforeAll(async () => {
-  createServer((_, res) => res.setHeader("content-type", "application/json").end(JSON.stringify({ keys: [JWK] })))
+  createServer((_, res) => res.setHeader("content-type", "application/json").end(JSON.stringify({ keys: [JWK, { ...JWK, kid: KID }] })))
     .listen(3199, "127.0.0.1")
     .unref();
   for (let i = 0; i < 60; i++) {
@@ -299,6 +304,66 @@ describe("the web app on Stellar testnet", () => {
     };
     await bob.act("org", CONTRACTS.org, orgVoteAction(id, 1, 1), { mode: "vote", id, option: 1, ...invite });
     expect(await api(`org?id=${id}&index=1`)).toMatchObject({ used: true, ballot: { counts: [0, 1] } });
+  });
+
+  it("signs in privately, and votes once per Google account without showing it", async () => {
+    const modulus = new Uint8Array(Buffer.from(JWK.n!, "base64url"));
+    const file = async (name: string) => new Response(readFileSync(`public/zk/${name}`));
+
+    /** A private sign-in with a new session key. */
+    const signIn = async () => {
+      const key = ed25519.utils.randomSecretKey();
+      const session = ed25519.getPublicKey(key);
+      const now = Math.floor(Date.now() / 1000);
+      const expires = now + 1200;
+      const blind = ed25519.utils.randomSecretKey();
+      const nonce = privateNonce(DOMAIN, session, expires, blind);
+      const token = sign({ key: GOOGLE, modulus }, payloadText({ sub: alice.sub, nonce, iat: now - 10, exp: now + 3000 }));
+      const who = { token, sessionPub: toHex(session), sessionExpiry: expires, blind: toHex(blind) };
+      const { salt, error } = (await api("private/salt", who)) as unknown as { salt: Salt; error?: string };
+      expect(error).toBeUndefined();
+      const identity = check(SALT_KEY, alice.sub, salt);
+      const proof = await prove(circuitInputs({ token, where: DOMAIN, session, expires, blind, modulus, saltKey: SALT_KEY, salt }), file);
+      const login = { kid: KID, identity, sessionPub: toHex(session), sessionExpiry: expires, proof };
+      const reply = await api("private/login", login);
+      expect(reply.error).toBeUndefined();
+      const vote = async (option: number) => {
+        const action = actionMessage(NETWORK_ID, CONTRACTS.privateLogin, CONTRACTS.privatePoll, voteAction(1, option), 0);
+        const signed = { sessionPub: toHex(session), seq: 0, sig: toHex(ed25519.sign(action, key)) };
+        return api("vote", { private: true, pollId: 1, option, ...signed });
+      };
+      return { login, reply, who, vote };
+    };
+
+    const first = await signIn();
+    const { xdr } = await api(`tx?hash=${first.reply.hash}`);
+    const sent = Buffer.from(xdr as string, "base64");
+    expect(sent.includes(first.login.identity, 0, "hex")).toBe(true);
+    for (const text of [alice.sub, first.who.token.slice(0, 40), Buffer.from(alice.sub).toString("base64url")]) {
+      expect(sent.includes(text)).toBe(false);
+    }
+    expect(sent.includes(alice.identity, 0, "hex")).toBe(false);
+    expect((await first.vote(0)).error).toBeUndefined();
+
+    // The same Google account again: another session, the same identity.
+    const second = await signIn();
+    expect(second.login.identity).toBe(first.login.identity);
+    expect((await second.vote(1)).error).toMatch(/already voted/);
+
+    // A proof is only good for its own session, identity and time.
+    const other = toHex(ed25519.getPublicKey(ed25519.utils.randomSecretKey()));
+    for (const change of [
+      { sessionPub: other },
+      { identity: bob.identity },
+      { sessionPub: other, sessionExpiry: first.login.sessionExpiry + 60 },
+    ]) {
+      const stolen = await api("private/login", { ...first.login, sessionPub: other, ...change });
+      expect(stolen.status).toBe(422);
+    }
+
+    // A public sign-in's token is on chain for all to copy, and gets no salt.
+    const copied = { token: alice.token, sessionPub: alice.pub, sessionExpiry: alice.ends, blind: first.who.blind };
+    expect((await api("private/salt", copied)).error).toMatch(/not made for a private sign-in/);
   });
 
   it("links a wallet, which can then withdraw, and signs out", async () => {

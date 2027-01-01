@@ -38,9 +38,17 @@ invoke poll totient-deployer create --question "Does it work?" --options '["Yes"
 echo "== posting the stand-in signing key"
 openssl genrsa -out google.pem 2048 2>/dev/null
 MODULUS=$(openssl rsa -in google.pem -noout -modulus | cut -d= -f2 | tr A-F a-f)
-for n in 1 2; do
-  invoke keys "totient-attester-$n" propose_key --attester "totient-attester-$n" --kid e2e-key --modulus "$MODULUS"
+# Private sign-in only reads key ids of Google's form, so the key has two.
+for kid in e2e-key 9e7b714e8bfb4ef03bac2570eb322bfb7d686ee9; do
+  for n in 1 2; do
+    invoke keys "totient-attester-$n" propose_key --attester "totient-attester-$n" --kid "$kid" --modulus "$MODULUS"
+  done
 done
+
+echo "== deploying a throwaway copy of private sign-in"
+SALT_SECRET=$(node --no-warnings --experimental-strip-types tools/zk/salt_key.mjs new)
+export SALT_SECRET
+CODE_LEDGERS=17280 tools/deploy_private.sh >>deploy.log 2>&1 || { tail -40 deploy.log; exit 1; }
 
 echo "== building and starting the web app"
 cd web
