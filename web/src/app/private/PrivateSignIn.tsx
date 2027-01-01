@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import GoogleMark from "@/app/app/GoogleMark";
 import Steps from "@/app/app/Steps";
 import RelayerStrip from "@/components/RelayerStrip";
@@ -29,7 +29,7 @@ import PrivatePoll from "./PrivatePoll";
 const STEPS = [
   "Google signs a token for a one-time session key",
   "Our server gives your account its secret number",
-  "Your browser makes the proof (a few seconds, up to a minute on a phone)",
+  "Your browser makes the proof, which is the longest step",
   "The contract checks the proof and opens the session",
 ];
 
@@ -159,13 +159,45 @@ export default function PrivateSignIn() {
               </ul>
             </>
           )}
-          {phase.kind === "working" && <Steps at={phase.step} steps={STEPS} />}
+          {phase.kind === "working" && <Working step={phase.step} />}
           {phase.kind === "in" && <SignedIn session={phase.session} onSignOut={() => signOut(phase.session)} />}
         </section>
       </div>
       <PrivatePoll session={phase.kind === "in" ? phase.session : null} />
       <RelayerStrip />
     </>
+  );
+}
+
+/** Shows that a sign-in is running, and for how long. */
+function Working({ step }: { step: number }) {
+  const top = useRef<HTMLDivElement>(null);
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    // Back from Google the page starts at its title, which can fill the screen.
+    top.current?.scrollIntoView({ block: "center" });
+    const began = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 250);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div ref={top}>
+      <h2 className="hd" style={{ fontSize: 24, margin: "0 0 8px" }}>
+        {step === 0 ? "Opening Google…" : "Signing you in privately…"}
+      </h2>
+      {step > 0 && (
+        <p className="muted" style={{ margin: "0 0 18px" }}>
+          This takes about 10 to 30 seconds, or up to a minute on a phone. Keep this tab open.
+          <span aria-hidden="true"> {seconds} s so far.</span>
+        </p>
+      )}
+      <div className="progress" aria-hidden="true">
+        <i />
+      </div>
+      <Steps at={step} steps={STEPS} />
+    </div>
   );
 }
 

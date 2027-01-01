@@ -113,6 +113,43 @@
   .steps .now {
     color: var(--ink);
   }
+  .spinner {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 99px;
+    vertical-align: -0.12em;
+    animation: spin 0.8s linear infinite;
+  }
+  .steps .now .dot {
+    color: var(--ok);
+  }
+  /* Only transforms move here, so they keep going while a proof is made. */
+  .progress {
+    height: 4px;
+    margin: 0 0 22px;
+    border-radius: 99px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .progress i {
+    display: block;
+    width: 35%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ok);
+    animation: progress 1.5s ease-in-out infinite;
+  }
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(286%);
+    }
+  }
   .steps .todo {
     color: var(--muted);
   }
@@ -486,6 +523,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .spinner,
+    .progress i,
     .kicker i,
     .cp-live i,
     .cp-rules li.now .st::before {

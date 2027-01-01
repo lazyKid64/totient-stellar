@@ -14,7 +14,7 @@ export default function Steps({ at, steps = STEPS }: { at: number; steps?: strin
       {steps.map((s, i) => (
         <li key={s} className={i < at ? "done" : i === at ? "now" : "todo"}>
           <span className="dot" aria-hidden="true">
-            {i < at ? "✓" : i === at ? "›" : "·"}
+            {i < at ? "✓" : i === at ? <i className="spinner" /> : "·"}
           </span>
           <span>
             {s}
