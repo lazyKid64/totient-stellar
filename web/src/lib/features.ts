@@ -35,6 +35,12 @@ const drop: Feature[] = [
     label: "Open a drop",
     href: "/drop",
   },
+  {
+    title: "Badges",
+    what: "One badge per Google account that nobody can sell or move. Any contract can check for it.",
+    label: "Get your badge",
+    href: "/badge",
+  },
 ];
 
 export const FEATURE_GROUPS: FeatureGroup[] = [
@@ -93,7 +99,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       },
       {
         title: "Fees paid for you",
-        what: "A relayer pays the fee. It can't change or forge what you signed.",
+        what: "A relayer pays the fee, even when you sign with your own wallet. It can't change what you signed.",
         label: "See who pays",
         href: "/poll",
       },

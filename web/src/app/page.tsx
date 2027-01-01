@@ -78,6 +78,90 @@ export default function Home() {
               <p>Sign in, hold XLM and send it to people who have never owned a wallet.</p>
             </div>
             <div className="trio">
+              <Link className="prod" href="/drop">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>One link, whole crowd</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    1 <small>XLM each</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>First claim</span>
+                    <span className="yes">paid</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Same account again</span>
+                    <span className="no">refused</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Wallet needed</span>
+                    <span className="yes">none</span>
+                  </div>
+                  <span className="fake end">Claim my 1 XLM</span>
+                </div>
+                <h3>Pay a crowd with one link</h3>
+                <p>Put the QR code on a poster. Each Google account gets one share, and the contract refuses a second claim.</p>
+                <Go>Open a crowd drop</Go>
+              </Link>
+              <Link className="prod" href="/badge">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Badge</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    #12 <small>yours</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Per Google account</span>
+                    <span className="yes">one</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Sell or move it</span>
+                    <span className="no">impossible</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Other contracts can check</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <span className="fake end">Get my badge</span>
+                </div>
+                <h3>Get a badge nobody can sell</h3>
+                <p>One per Google account. Any Stellar contract can check it before an airdrop or a vote.</p>
+                <Go>Get your badge</Go>
+              </Link>
+              <Link className="prod" href="/fees">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Your own wallet</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    0 <small>XLM fee</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>You sign</span>
+                    <span className="yes">Freighter</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Totient pays the fee</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Changes your transaction</span>
+                    <span className="no">never</span>
+                  </div>
+                  <span className="fake end">Sign in your wallet</span>
+                </div>
+                <h3>Keep your wallet, skip the fee</h3>
+                <p>Sign with your own wallet and our relayer pays the network fee, within daily limits.</p>
+                <Go>See fees and limits</Go>
+              </Link>
               <Link className="prod" href="/app">
                 <div className="prod__ui" aria-hidden="true">
                   <div className="prod__row">

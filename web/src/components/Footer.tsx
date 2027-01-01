@@ -18,6 +18,8 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
         <nav aria-label="Product">
           <b>Product</b>
           <SessionLink />
+          <a href="/drop">Crowd drop</a>
+          <Link href="/badge">Badge</Link>
           <Link href="/account">Account and gifts</Link>
           <Link href="/poll">Poll</Link>
           <Link href="/features">All features</Link>

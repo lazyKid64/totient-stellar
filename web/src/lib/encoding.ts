@@ -93,6 +93,9 @@ export function transferAccountAction(toIdentity: string, stroops: number): stri
   return `account:pay:${toIdentity}:${stroops}`;
 }
 
+/** What a session signs to mint its badge. */
+export const MINT_BADGE = "badge:mint";
+
 // Claim links: one action each for claiming, making and cancelling a gift.
 export function claimAction(linkPub: string): string {
   return `account:claim:${linkPub}`;

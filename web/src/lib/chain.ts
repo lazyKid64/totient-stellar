@@ -231,6 +231,14 @@ export async function giftsBy(sender: string): Promise<(GiftView & { link: strin
   return list.map((g) => ({ link: hex(g.link), ...giftView(g.gift) }));
 }
 
+export const countBadges = () => view<number>("badge", "count");
+
+/** An identity's badge, or null. */
+export async function badgeOf(identity: string): Promise<{ number: number; minted: number } | null> {
+  const b = await view<{ number: number; minted: bigint } | null>("badge", "badge_of", requireHex(identity));
+  return b && { number: b.number, minted: Number(b.minted) };
+}
+
 /** One crowd drop, or null if there is none with this number. */
 export async function readDrop(id: number): Promise<DropView | null> {
   const d = await view<{

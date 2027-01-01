@@ -112,6 +112,7 @@ const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
     gift: ["hex"],
     gifts_of: ["sender"],
   },
+  badge: { mint: SIGNED, badge_of: ["hex"], is_holder: ["address"], count: [] },
   drop: {
     create: ["address", "text", "i128", "u32", "u64"],
     claim: ["u32", ...SIGNED],

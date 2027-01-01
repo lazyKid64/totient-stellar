@@ -105,6 +105,7 @@ const REASONS: Record<number, string> = {
   709: "this Google account already has its share",
   710: "this drop is still open",
   711: "what was left already went back",
+  801: "this Google account already has its badge",
   601: "no such attack",
 };
 

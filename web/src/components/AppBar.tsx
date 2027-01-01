@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NETWORK_NAME } from "@/lib/config";
 import Button from "@/components/ui/button";
+import { openDrop } from "@/lib/drop";
 import { signInHref } from "@/lib/returnto";
 import { logoutOnChain, signOut } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
@@ -157,9 +158,9 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
       return;
     }
     // The sign-in page explains what happens, then brings the person back here.
-    // Only a poll link needs its hash: a gift link keeps its secret there.
+    // Poll and drop links need their hash: a gift link keeps its secret there.
     if (pathname === "/app") window.scrollTo({ top: 0, behavior: "smooth" });
-    else window.location.assign(signInHref(pathname === "/poll" ? pathname + window.location.hash : pathname));
+    else window.location.assign(signInHref(pathname === "/poll" || pathname === "/drop" ? pathname + window.location.hash : pathname));
   };
 
   const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
@@ -167,6 +168,8 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const mobileLinks: [string, string][] = [
     ...(session ? [["/app", "My Session"] as [string, string]] : []),
     ["/account", "Account"],
+    ["/drop", "Crowd Drop"],
+    ["/badge", "Badge"],
     ["/poll", "Demo Poll"],
     ["/guestbook", "Guestbook"],
     ["/lab", "Attack Lab"],
@@ -176,7 +179,13 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   ];
 
   const navLink = (href: keyof typeof NAV_ICONS, label: string) => (
-    <Link href={href} className={`gt-nav__item ${pathname === href ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
+    <Link
+      href={href}
+      className={`gt-nav__item ${pathname === href ? "is-active" : ""}`}
+      onMouseEnter={closeFromHover}
+      // On an open drop, a link to the list changes no page, so it is asked for.
+      onClick={() => href === "/drop" && pathname === "/drop" && openDrop(null)}
+    >
       <Icon>{NAV_ICONS[href]}</Icon>
       <span>{label}</span>
     </Link>
@@ -224,6 +233,9 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
         {/* Wide screens */}
         <nav className="gt-nav" aria-label="Main">
           {menuButton("features", "Features", pathname === "/guestbook" || pathname === "/features")}
+          <span className="gt-sep" aria-hidden="true" />
+          {navLink("/drop", "Crowd Drop")}
+          {navLink("/badge", "Badge")}
           <span className="gt-sep" aria-hidden="true" />
           {navLink("/lab", "Attack Lab")}
           <span className="gt-sep" aria-hidden="true" />

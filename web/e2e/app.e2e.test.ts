@@ -4,7 +4,7 @@ import { createPrivateKey, createPublicKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import { SignJWT } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CLIENT_ID, CONTRACTS, LINK_SUFFIX, NETWORK_ID, PASSPHRASE } from "@/lib/config";
@@ -17,6 +17,7 @@ import {
   giftAction,
   identityOf,
   loginNonce,
+  MINT_BADGE,
   sendAccountAction,
   toHex,
   transferAccountAction,
@@ -104,6 +105,8 @@ async function walletCall(wallet: Keypair, contract: string, fn: string, args: (
   return api("wallet", { step: "submit", xdr: tx.toXDR() });
 }
 
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org");
+const xlmOf = async (k: Keypair) => BigInt((await rpcServer.getAccountEntry(k.publicKey())).balance.toString());
 const balance = async (identity: string) => (await api(`account?id=${identity}`)).balance;
 const alice = new Visitor(`1${Date.now()}`);
 const bob = new Visitor(`2${Date.now()}`);
@@ -197,6 +200,7 @@ describe("the web app on Stellar testnet", () => {
     const made = await walletCall(wallet, "drop", "create", ["Meetup", 2 * STROOPS, 2, 3600]);
     const id = made.made as number;
     expect(id).toBe(1);
+    expect(made.sponsored).toBe(true);
     const claim = () => bob.signed(CONTRACTS.drop, claimDropAction(id));
     await bob.act("drop", CONTRACTS.drop, claimDropAction(id), { id });
     expect(await balance(bob.identity)).toBe((before as number) + 2 * STROOPS);
@@ -208,6 +212,19 @@ describe("the web app on Stellar testnet", () => {
     expect(await api(`drop?id=${id}&who=${bob.identity}`)).toMatchObject({ got: true, drop: { claimed: 1, people: 2, status: "open" } });
     const early = await api("wallet", { step: "build", contract: "drop", fn: "refund", args: [id], address: wallet.publicKey() });
     expect(early.error).toMatch(/still open/);
+  });
+
+  it("gives each Google account one badge", async () => {
+    await bob.act("badge", CONTRACTS.badge, MINT_BADGE, {});
+    expect((await api("badge", bob.signed(CONTRACTS.badge, MINT_BADGE))).error).toMatch(/already has its badge/);
+    expect(await api(`badge?id=${bob.identity}`)).toMatchObject({ count: 1, badge: { number: 1 } });
+  });
+
+  it("pays the fee of a transaction that a wallet signed", async () => {
+    const before = await xlmOf(wallet);
+    const r = await walletCall(wallet, "account", "deposit", [bob.identity, STROOPS]);
+    expect(r).toMatchObject({ ok: true, sponsored: true });
+    expect(before - (await xlmOf(wallet))).toBe(BigInt(STROOPS));
   });
 
   it("runs a company vote by invite", async () => {

@@ -44,6 +44,13 @@ export const NAV_ICONS = {
       <path d="m10.85 12.15 8.15-8.15M16 7l3 3M18 5l2 2" />
     </>
   ),
+  "/drop": <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />,
+  "/badge": (
+    <>
+      <circle cx="12" cy="9" r="6" />
+      <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
+    </>
+  ),
   "/poll": <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />,
   "/account": (
     <>
@@ -80,6 +87,17 @@ export const FEATURES_ITEMS: DrawerItem[] = [
       <Icon size={15} stroke={1.7}>
         <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />
         <path d="M9.5 14.5A2.5 2.5 0 0 0 12 17" />
+      </Icon>
+    ),
+  },
+  {
+    title: "Badges",
+    desc: "One per Google account, never transferable",
+    href: "/badge",
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <circle cx="12" cy="9" r="6" />
+        <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
       </Icon>
     ),
   },
