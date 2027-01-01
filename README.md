@@ -127,6 +127,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [19. Smart wallet](#19-smart-wallet) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs), [`factory`](contracts/factory/src/lib.rs) |
 | [20. Passkey as a second key](#20-passkey-as-a-second-key) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs) |
 | [21. USDC crowd drops](#21-usdc-crowd-drops) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop.rs`](contracts/factory/src/drop.rs) |
+| [22. Cash out through an anchor](#22-cash-out-through-an-anchor) | [/cashout](https://totient-stellar.vercel.app/cashout) | [`anchor.ts`](web/src/lib/anchor.ts) |
 
 ### 1. Google sign-in checked on chain
 
@@ -318,6 +319,17 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 **How it works.**
 - `create_drop` takes the full amount from the sender's wallet at once. `claim_drop` pays one share per Google account, and `refund_drop` returns the rest to the sender after the end.
 - The contract takes any Stellar token. The app offers Circle's testnet USDC.
+
+### 22. Cash out through an anchor
+
+**What it does.** Sends USDC or XLM from the smart wallet to an anchor, the business that turns it into money in a bank account. This is a demo with [Stellar's public test anchor](https://testanchor.stellar.org/.well-known/stellar.toml), so no real money moves.
+
+**How it works.**
+- The smart wallet signs in at the anchor itself with SEP-45, the sign-in for contract accounts. The browser first checks that the anchor asks for a sign-in and nothing else.
+- SEP-24 opens the anchor's own form in a new tab. Totient never sees what is typed there.
+- The payment is a normal transfer from the wallet. The anchor's memo goes into the address (`M...`), because a contract's payment can't carry a memo.
+- The browser talks to the anchor directly, and refuses to pay more than the anchor's limit of 10.
+- Honest limit: paying real money needs a licensed anchor and an agreement with it.
 
 ## Add it to your contract
 
