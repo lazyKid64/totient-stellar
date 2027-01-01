@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
+  <a href="https://totient-stellar.vercel.app/drop"><strong>Crowd drop</strong></a> ·
   <a href="JUDGE.md"><strong>3-minute tour</strong></a> ·
   <a href="#how-to-run-it"><strong>Run it</strong></a> ·
   <a href="#feature-guide">Feature guide</a> ·
@@ -34,13 +35,25 @@
 
 > **Status:** an unaudited beta on **Stellar testnet**, built for Stellar Hacks: Full Orbit. It uses free test XLM, which has no value. See [what is not finished](#what-is-not-finished).
 
+## Crowd drop: one link pays a whole crowd
+
+Every giveaway, class and community payout has the same problem: how do you pay many people once each, when one person can make a thousand wallets?
+
+1. **Lock it.** Choose an amount and a number of people. Your wallet locks the XLM in the contract.
+2. **Share it.** You get one public link and QR code for everyone. It holds no secret, so it can go on a poster or a screen.
+3. **They claim it.** Each person signs in with Google and gets one share. No wallet, no seed phrase, no fee.
+
+The contract refuses a second claim from the same Google account, from any browser. Shares nobody claims go back to the sender after the end.
+
+It already ran for real: [a Google user with no wallet claimed a share](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132).
+
+**[Claim from the live demo drop](https://totient-stellar.vercel.app/drop#1)**, then press "Try to claim again". How it works and its limits are in the [feature guide](#16-crowd-drop); the code is in [`contracts/drop`](contracts/drop/src/lib.rs).
+
 ## Why Totient
 
 Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Stellar contract verifies the sign-in itself: no identity oracle, no company server holding your keys, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
 
-That also answers a question every giveaway, class and community payout has: how do you pay many people once each, when one person can make a thousand wallets? With a [crowd drop](#16-crowd-drop), you lock the XLM and share one link or QR code. The contract gives each Google account one share and refuses a second claim. The link holds no secret, so it can go on a poster.
-
-With the same sign-in, people can do other real things on testnet: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
+Besides the [crowd drop](#crowd-drop-one-link-pays-a-whole-crowd), people can use that one sign-in on testnet to do real things: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
 
 **Who it is for:** people who have a Google account but no wallet, and contract developers who need "one per person" without running a login server.
 
@@ -52,7 +65,7 @@ With the same sign-in, people can do other real things on testnet: vote in polls
 | **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
 | **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer |
 | **Rules checked on chain** | 20 |
-| **What you can do with it** | Polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
+| **What you can do with it** | Crowd drops, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
 
 ## How to run it
 
@@ -347,6 +360,7 @@ The contracts have no upgrade function, so nobody can change their code.
 
 **Transactions to look at**
 - A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
+- A real Google user with no wallet [claims a share of the demo crowd drop](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
 - A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
 - From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
 
