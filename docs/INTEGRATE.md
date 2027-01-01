@@ -71,6 +71,48 @@ let who = LoginClient::new(&env, &login_address).identity_of(&wallet).expect("li
 
 The same person gets the same identity either way, so they cannot vote once with each.
 
+## 5. Pay a Google account
+
+Every identity has a smart wallet address, even before its owner creates the wallet. Ask the factory for it and transfer any Stellar token there. The factory's address is in [`testnet.json`](../web/src/deployments/testnet.json).
+
+```rust
+#[contractclient(name = "FactoryClient")]
+pub trait Factory {
+    fn wallet_of(env: Env, identity: BytesN<32>) -> Address;
+}
+
+let to = FactoryClient::new(&env, &factory_address).wallet_of(&who);
+token::TokenClient::new(&env, &usdc).transfer(&env.current_contract_address(), &to, &amount);
+```
+
+The owner opens it later at [/wallet](https://totient-stellar.vercel.app/wallet). A smart wallet is a normal contract account, so it also works in any contract that calls `require_auth`.
+
+## 6. Check for a badge
+
+A badge shows that a Google account signed in and asked for it. Each account gets one, and it can't be moved.
+
+```rust
+#[contractclient(name = "BadgeClient")]
+pub trait Badge {
+    fn is_holder(env: Env, wallet: Address) -> bool;
+}
+
+wallet.require_auth();
+assert!(BadgeClient::new(&env, &badge_address).is_holder(&wallet));
+```
+
+`is_holder` needs a wallet that is linked to the Google account. One account can link several wallets over time, so to pay each account once, count identities and not wallets.
+
+## 7. Accept private sign-ins
+
+With a [private sign-in](../SECURITY.md#private-sign-in), a zero-knowledge proof replaces the Google token and the account number stays off the chain. Your code does not change: give your contract the `privateLogin` address from [`private.json`](../web/src/deployments/private.json) instead of the normal login contract, and sign actions for that address.
+
+- **Use one login contract or the other, not both.** One person has a different identity in each, so they could act twice.
+- **There are no linked wallets.** `identity_of` always returns `None` there.
+- **Nobody has audited it.** A mistake in the circuit or the verifier could let someone forge a login.
+
+The [private poll](https://totient-stellar.vercel.app/private) is the normal poll contract, set up this way.
+
 ## What an identity proves
 
 It proves one Google account, not one human: a person can own several. Trust in it rests on the [key registry](../SECURITY.md#what-you-have-to-trust).
