@@ -37,25 +37,11 @@
 
 > **Status:** an unaudited beta on **Stellar testnet**, built for Stellar Hacks: Full Orbit. It uses free test XLM, which has no value. See [what is not finished](#what-is-not-finished).
 
-## Crowd drop: one link pays a whole crowd
-
-Every giveaway, class and community payout has the same problem: how do you pay many people once each, when one person can make a thousand wallets?
-
-1. **Lock it.** Choose an amount and a number of people. Your wallet locks the XLM in the contract.
-2. **Share it.** You get one public link and QR code for everyone. It holds no secret, so it can go on a poster or a screen.
-3. **They claim it.** Each person signs in with Google and gets one share. No wallet, no seed phrase, no fee.
-
-The contract refuses a second claim from the same Google account, from any browser. Shares nobody claims go back to the sender after the end.
-
-It already ran for real: [a Google user with no wallet claimed a share](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132).
-
-**[Claim from the live demo drop](https://totient-stellar.vercel.app/drop#1)**, then press "Try to claim again". How it works and its limits are in the [feature guide](#16-crowd-drop); the code is in [`contracts/drop`](contracts/drop/src/lib.rs).
-
 ## Why Totient
 
 Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Stellar contract verifies the sign-in itself: no identity oracle, no company server holding your keys, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
 
-Besides the [crowd drop](#crowd-drop-one-link-pays-a-whole-crowd), people can use that one sign-in on testnet to do real things: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
+People can use that one sign-in on testnet to do real things: claim a share of a [crowd drop](#1-crowd-drop), vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
 
 **Who it is for:** people who have a Google account but no wallet, and contract developers who need "one per person" without running a login server.
 
@@ -112,22 +98,22 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 
 | Feature | Try it | Main code |
 | :--- | :--- | :--- |
-| [1. Google sign-in checked on chain](#1-google-sign-in-checked-on-chain) | [/app](https://totient-stellar.vercel.app/app) | [`login`](contracts/login/src/lib.rs), [`rs256`](contracts/libs/rs256/src/lib.rs), [`jwt`](contracts/libs/jwt/src/lib.rs) |
-| [2. Session keys and signed actions](#2-session-keys-and-signed-actions) | any action after sign-in | [`authorize`](contracts/login/src/lib.rs), [`session.ts`](web/src/lib/session.ts) |
-| [3. The fee relayer](#3-the-fee-relayer) | used by every walletless action | [`relayer.ts`](web/src/lib/relayer.ts), [`guard.ts`](web/src/lib/guard.ts) |
-| [4. Polls](#4-polls-one-google-account-one-vote) | [/poll](https://totient-stellar.vercel.app/poll) | [`poll`](contracts/poll/src/lib.rs) |
-| [5. Company votes](#5-company-votes-with-invite-links) | [/org](https://totient-stellar.vercel.app/org) | [`org`](contracts/org/src/lib.rs) |
-| [6. Totient Account](#6-totient-account) | [/account](https://totient-stellar.vercel.app/account) | [`account`](contracts/account/src/lib.rs) |
-| [7. Gift links](#7-gift-links) | [/account](https://totient-stellar.vercel.app/account) | [`gift.rs`](contracts/account/src/gift.rs) |
-| [8. Account history](#8-account-history) | [/account](https://totient-stellar.vercel.app/account) | [`history.ts`](web/src/lib/history.ts) |
-| [9. Wallet link](#9-wallet-link) | [/app](https://totient-stellar.vercel.app/app) | [`link_wallet`](contracts/login/src/lib.rs) |
-| [10. Guestbook](#10-guestbook-a-second-app-built-on-totient) | [/guestbook](https://totient-stellar.vercel.app/guestbook) | [`guestbook`](contracts/guestbook/src/lib.rs) |
-| [11. Key registry](#11-the-2-of-3-key-registry) | [/trust](https://totient-stellar.vercel.app/trust) | [`keys`](contracts/keys/src/lib.rs) |
-| [12. Attack Lab](#12-attack-lab) | [/lab](https://totient-stellar.vercel.app/lab) | [`lab`](contracts/lab/src/lib.rs) |
-| [13. Check a login yourself](#13-check-a-login-yourself) | [/check](https://totient-stellar.vercel.app/check) | [`txcheck.ts`](web/src/lib/txcheck.ts) |
-| [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | [/trust](https://totient-stellar.vercel.app/trust), [/verify](https://totient-stellar.vercel.app/verify) | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
-| [15. Contract builder](#15-contract-builder) | [/build](https://totient-stellar.vercel.app/build) | [`presets.ts`](web/src/app/build/presets.ts) |
-| [16. Crowd drop](#16-crowd-drop) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop`](contracts/drop/src/lib.rs) |
+| [1. Crowd drop](#1-crowd-drop) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop`](contracts/drop/src/lib.rs) |
+| [2. Google sign-in checked on chain](#2-google-sign-in-checked-on-chain) | [/app](https://totient-stellar.vercel.app/app) | [`login`](contracts/login/src/lib.rs), [`rs256`](contracts/libs/rs256/src/lib.rs), [`jwt`](contracts/libs/jwt/src/lib.rs) |
+| [3. Session keys and signed actions](#3-session-keys-and-signed-actions) | any action after sign-in | [`authorize`](contracts/login/src/lib.rs), [`session.ts`](web/src/lib/session.ts) |
+| [4. The fee relayer](#4-the-fee-relayer) | used by every walletless action | [`relayer.ts`](web/src/lib/relayer.ts), [`guard.ts`](web/src/lib/guard.ts) |
+| [5. Polls](#5-polls-one-google-account-one-vote) | [/poll](https://totient-stellar.vercel.app/poll) | [`poll`](contracts/poll/src/lib.rs) |
+| [6. Company votes](#6-company-votes-with-invite-links) | [/org](https://totient-stellar.vercel.app/org) | [`org`](contracts/org/src/lib.rs) |
+| [7. Totient Account](#7-totient-account) | [/account](https://totient-stellar.vercel.app/account) | [`account`](contracts/account/src/lib.rs) |
+| [8. Gift links](#8-gift-links) | [/account](https://totient-stellar.vercel.app/account) | [`gift.rs`](contracts/account/src/gift.rs) |
+| [9. Account history](#9-account-history) | [/account](https://totient-stellar.vercel.app/account) | [`history.ts`](web/src/lib/history.ts) |
+| [10. Wallet link](#10-wallet-link) | [/app](https://totient-stellar.vercel.app/app) | [`link_wallet`](contracts/login/src/lib.rs) |
+| [11. Guestbook](#11-guestbook-a-second-app-built-on-totient) | [/guestbook](https://totient-stellar.vercel.app/guestbook) | [`guestbook`](contracts/guestbook/src/lib.rs) |
+| [12. Key registry](#12-the-2-of-3-key-registry) | [/trust](https://totient-stellar.vercel.app/trust) | [`keys`](contracts/keys/src/lib.rs) |
+| [13. Attack Lab](#13-attack-lab) | [/lab](https://totient-stellar.vercel.app/lab) | [`lab`](contracts/lab/src/lib.rs) |
+| [14. Check a login yourself](#14-check-a-login-yourself) | [/check](https://totient-stellar.vercel.app/check) | [`txcheck.ts`](web/src/lib/txcheck.ts) |
+| [15. Key watcher and public proof](#15-key-watcher-and-public-proof) | [/trust](https://totient-stellar.vercel.app/trust), [/verify](https://totient-stellar.vercel.app/verify) | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
+| [16. Contract builder](#16-contract-builder) | [/build](https://totient-stellar.vercel.app/build) | [`presets.ts`](web/src/app/build/presets.ts) |
 | [17. Badges](#17-badges) | [/badge](https://totient-stellar.vercel.app/badge) | [`badge`](contracts/badge/src/lib.rs) |
 | [18. Sponsored fees for wallet users](#18-sponsored-fees-for-wallet-users) | any action signed in a wallet | [`relayer.ts`](web/src/lib/relayer.ts) |
 | [19. Smart wallet](#19-smart-wallet) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs), [`factory`](contracts/factory/src/lib.rs) |
@@ -136,7 +122,24 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [22. Cash out through an anchor](#22-cash-out-through-an-anchor) | [/cashout](https://totient-stellar.vercel.app/cashout) | [`anchor.ts`](web/src/lib/anchor.ts) |
 | [23. Private sign-in](#23-private-sign-in) | [/private](https://totient-stellar.vercel.app/private) | [circuit](circuits/private-login), [`private-login`](contracts/private-login/src/lib.rs) |
 
-### 1. Google sign-in checked on chain
+### 1. Crowd drop
+
+**The problem.** Giveaways, classes and communities want to pay each person once, but one person can make a thousand wallets.
+
+**What it does.** Lock XLM for a number of equal shares and get one public link and QR code for everyone. Each person signs in with Google and claims one share into their Totient Account, without a wallet or a fee. When the drop has ended, unclaimed shares go back to the wallet that paid for them.
+
+**How it works.**
+- `create` is called by the sender's wallet, and the contract takes the full amount at once. The sender can't take it back while the drop is open.
+- `claim` calls `authorize` with the action `drop:claim:<number>`, records the identity it returns, and deposits the share for that identity in the account contract. A second claim from the same Google account is refused, from any browser.
+- The link holds only the drop's number. Unlike a gift link, seeing it gives nobody more than their own share, so it can be posted in public.
+- The relayer sends the claim but can't redirect it: the share goes to the identity that signed.
+- `refund` works only after the end, once, and only pays the sender. Anyone can call it.
+- Limits in this beta: 0.1 to 50 XLM each, up to 1,000 people and 1,000 XLM per drop, open for 10 minutes to 30 days.
+- Honest limit: someone with several Google accounts can claim once with each. That is harder than making wallets, but it is not proof of one person.
+
+**See it.** [Claim from the live demo drop](https://totient-stellar.vercel.app/drop#1), then press "Try to claim again". [A Google user with no wallet has already claimed a share](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132).
+
+### 2. Google sign-in checked on chain
 
 **What it does.** You press "Continue with Google", pick an account, and you are signed in on Stellar. Only the `openid` scope is asked for, so Totient never sees your email, name or photo.
 
@@ -149,7 +152,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - The nonce is stored as used, so the same token can never sign in twice. A session lasts at most 1 hour.
 - Your identity is `SHA-256(issuer, client ID, Google sub)`: a stable 64-character ID that is the same every time you sign in.
 
-### 2. Session keys and signed actions
+### 3. Session keys and signed actions
 
 **What it does.** After you sign in once, every vote, payment or message is signed silently in the background until the session ends.
 
@@ -160,7 +163,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - `authorize` returns the Google identity, and that is all an app ever needs.
 - `logout` ends a session on chain.
 
-### 3. The fee relayer
+### 4. The fee relayer
 
 **What it does.** Pays the fees, so that people with no XLM can still use apps.
 
@@ -170,16 +173,16 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - Before paying, the server runs the same checks the contract will run and simulates the call, so bad requests cost nothing.
 - Spending is limited by a same-origin check, per-IP, per-identity and global rate limits, a daily fee budget and a balance floor. With Redis set up, the counters hold across server instances, and the relayer refuses to pay if Redis fails. Without it, they are kept in memory.
 
-### 4. Polls: one Google account, one vote
+### 5. Polls: one Google account, one vote
 
-**What it does.** Vote in a public poll and share it with anyone by link or QR code. Each Google account votes once, so making more wallets doesn't give anyone more votes. Public polls are opened by the poll contract's admin; anyone can open their own with [company votes](#5-company-votes-with-invite-links).
+**What it does.** Vote in a public poll and share it with anyone by link or QR code. Each Google account votes once, so making more wallets doesn't give anyone more votes. Public polls are opened by the poll contract's admin; anyone can open their own with [company votes](#6-company-votes-with-invite-links).
 
 **How it works.**
 - `vote` calls `authorize` with the action `vote:<poll>:<option>` and records the vote under the identity it returns. A second vote from the same identity is refused.
 - `vote_with_wallet` lets a linked wallet vote for the same identity, so voting through the wallet and through Google still counts once.
 - Poll links carry a "return to" path, so people who open one come back to that poll after signing in.
 
-### 5. Company votes with invite links
+### 6. Company votes with invite links
 
 **What it does.** A company, club or team opens a vote and sends one invite link to each person, by copy, download, QR code or WhatsApp. Each person signs in with any Google account and votes once. The page shows turnout, a countdown and the result.
 
@@ -190,7 +193,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - The contract checks that the proof leads to the root, that neither the invite nor the Google identity has voted yet, and that the invite key signed for this exact identity. Because of that last check, someone who sees the transaction can't take the invite for themselves.
 - Honest limits: votes are public, the organiser's name is text they typed, and the organiser, who makes all the links, could use unused ones. It suits team polls, not secret elections.
 
-### 6. Totient Account
+### 7. Totient Account
 
 **What it does.** Hold test XLM with your Google identity instead of a seed phrase. Receive it through a share link, pay another Google user or any `G...` address, and withdraw with a linked wallet.
 
@@ -201,7 +204,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - `withdraw` works only from the wallet linked to that identity.
 - During the beta, each identity can hold at most 100 XLM, each session can spend at most 50 XLM, and the whole contract can hold at most 10,000 XLM.
 
-### 7. Gift links
+### 8. Gift links
 
 **What it does.** Turn XLM into a link or QR code and send it to anyone, even someone with no crypto at all. They sign in with Google and the XLM lands in their Totient Account. You can take back an unclaimed gift, and links last from 1 hour to 30 days.
 
@@ -211,13 +214,13 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - Because the link key signs the identity, nobody who sees the claim can redirect the gift to themselves.
 - A used link can never be reused. Each sender can have at most 10 open gifts, and can list and cancel them on chain even if the link is lost.
 
-### 8. Account history
+### 9. Account history
 
 **What it does.** Shows the deposits, payments, withdrawals and gifts for your account in one list.
 
 **How it works.** The account contract publishes an event for every money movement. The web app reads that contract's events from the Stellar RPC server and rebuilds the list. The server keeps events for 7 days; older movements are still on any explorer.
 
-### 9. Wallet link
+### 10. Wallet link
 
 **What it does.** When you are ready for a real wallet, link a Stellar wallet such as [Freighter](https://www.freighter.app) to your Google identity and keep everything you did before. A linked wallet can vote, sign and withdraw for that identity.
 
@@ -226,13 +229,13 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - A link therefore needs both the wallet's approval and a fresh Google sign-in. A stolen session key alone can't link anything.
 - Links last 90 days. A new link replaces the old one, and `unlink` removes it. Apps read links with `identity_of(wallet)`.
 
-### 10. Guestbook: a second app built on Totient
+### 11. Guestbook: a second app built on Totient
 
 **What it does.** Leave one message per Google account. It shows that another contract can use Totient.
 
 **How it works.** The contract is under 150 lines and has no login code of its own. It calls `authorize` for walletless users and `identity_of` for linked wallets. Characters used to disguise text are refused.
 
-### 11. The 2-of-3 key registry
+### 12. The 2-of-3 key registry
 
 **What it does.** Keeps Google's public keys on chain, so the login contract can check signatures without asking any server.
 
@@ -242,42 +245,29 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - Changes to the attester list or the admin need a 48-hour public notice, which attesters can cancel.
 - A key works for 30 days unless the attesters renew it.
 
-### 12. Attack Lab
+### 13. Attack Lab
 
 **What it does.** Lets anyone throw 15 known login attacks at the real verifier on testnet and watch each one get refused.
 
 **How it works.** The lab contract holds 15 forged tokens, including `alg: none`, a padding forgery, a signature bigger than the modulus, a duplicate JSON claim, an injected `jku` key URL, a token for another app and replays on another network and contract. `try_attack` runs one through the same code that `login` uses and records which rule stopped it. A control token signed by the lab's own key shows that the checks do pass valid input. The lab key is never put in the registry, so it can't be used to sign in. All 15 have been run on testnet, and all 15 were refused.
 
-### 13. Check a login yourself
+### 14. Check a login yourself
 
 **What it does.** Paste any sign-in transaction hash from the last 7 days and your own browser re-checks it, with no need to trust our server.
 
 **How it works.** The page fetches the raw transaction and hashes it to make sure it matches the hash you typed. It fetches Google's keys directly from Google, and then runs the RS256 check and the numbered rules in your browser.
 
-### 14. Key watcher and public proof
+### 15. Key watcher and public proof
 
 **What it does.** The watcher shows whether the keys on chain match the keys Google publishes. `/verify` shows what the chain holds for any identity or wallet.
 
 **How it works.** The watcher downloads Google's published keys and compares them with the registry. A key whose value differs shows as a mismatch in public. `/verify` reads links, votes and entries straight from the contracts.
 
-### 15. Contract builder
+### 16. Contract builder
 
 **What it does.** Pick a template (one-person poll, one claim per person, linked-wallet gate or signed message board) and copy a whole Rust contract that uses Totient.
 
 **How it works.** The templates use `authorize` for walletless users and `identity_of` for wallets, and CI compiles every one of them.
-
-### 16. Crowd drop
-
-**What it does.** Lock XLM for a number of equal shares and get one public link and QR code for everyone. Each person signs in with Google and claims one share into their Totient Account, without a wallet or a fee. When the drop has ended, unclaimed shares go back to the wallet that paid for them.
-
-**How it works.**
-- `create` is called by the sender's wallet, and the contract takes the full amount at once. The sender can't take it back while the drop is open.
-- `claim` calls `authorize` with the action `drop:claim:<number>`, records the identity it returns, and deposits the share for that identity in the account contract. A second claim from the same Google account is refused, from any browser.
-- The link holds only the drop's number. Unlike a gift link, seeing it gives nobody more than their own share, so it can be posted in public.
-- The relayer sends the claim but can't redirect it: the share goes to the identity that signed.
-- `refund` works only after the end, once, and only pays the sender. Anyone can call it.
-- Limits in this beta: 0.1 to 50 XLM each, up to 1,000 people and 1,000 XLM per drop, open for 10 minutes to 30 days.
-- Honest limit: someone with several Google accounts can claim once with each. That is harder than making wallets, but it is not proof of one person.
 
 ### 17. Badges
 
