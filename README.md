@@ -1,9 +1,11 @@
 <p align="center">
+  <a href="https://totient-stellar.vercel.app">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/totient-banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="logo/totient-banner-light.svg" />
     <img alt="Totient: Google sign-in verified on Stellar" src="logo/totient-banner-dark.svg" width="760" />
   </picture>
+  </a>
 </p>
 
 <p align="center">
@@ -13,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
   <a href="#how-to-run-it"><strong>Run it</strong></a> ·
   <a href="#feature-guide">Feature guide</a> ·
   <a href="#live-on-stellar-testnet">Contracts</a> ·
@@ -49,7 +52,7 @@ With that one sign-in, people can already do real things on testnet: vote in pol
 
 ## How to run it
 
-You need [Node.js 22](https://nodejs.org) or later and a Google account. The contracts are already on testnet, so there is nothing to deploy.
+The quickest way to try Totient is the [live site](https://totient-stellar.vercel.app). To run it on your own computer, you need [Node.js 22](https://nodejs.org) or later and a Google account. The contracts are already on testnet, so there is nothing to deploy.
 
 ```bash
 git clone https://github.com/lazyKid64/totient-stellar
@@ -71,34 +74,34 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 
 ### What to try
 
-1. **Sign in** at `/app`. The page shows each rule the contract checked and links to the transaction.
-2. **Vote** at `/poll`, then try to vote again.
-3. **Press "Try to break it"** at `/app`. It replays your own token and signatures, and the contract refuses them.
-4. **Send a gift** at `/account`: a link that anyone with a Google account can claim. Fund the account first with a testnet wallet such as [Freighter](https://www.freighter.app).
-5. **Run an attack** at `/lab`: 15 forged tokens, each refused by a different rule.
-6. **Check a login yourself** at `/check`. Your browser verifies the public transaction with the keys Google publishes.
+1. **Sign in** at [/app](https://totient-stellar.vercel.app/app). The page shows each rule the contract checked and links to the transaction.
+2. **Vote** at [/poll](https://totient-stellar.vercel.app/poll), then try to vote again.
+3. **Press "Try to break it"** at [/app](https://totient-stellar.vercel.app/app). It replays your own token and signatures, and the contract refuses them.
+4. **Send a gift** at [/account](https://totient-stellar.vercel.app/account): a link that anyone with a Google account can claim. Fund the account first with a testnet wallet such as [Freighter](https://www.freighter.app).
+5. **Run an attack** at [/lab](https://totient-stellar.vercel.app/lab): 15 forged tokens, each refused by a different rule.
+6. **Check a login yourself** at [/check](https://totient-stellar.vercel.app/check). Your browser verifies the public transaction with the keys Google publishes.
 
 ## Feature guide
 
-Every feature below is live on Stellar testnet. The paths are pages of the app, so with the demo running `/poll` is <http://localhost:3000/poll>.
+Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](https://totient-stellar.vercel.app).
 
 | Feature | Try it | Main code |
 | :--- | :--- | :--- |
-| [1. Google sign-in checked on chain](#1-google-sign-in-checked-on-chain) | `/app` | [`login`](contracts/login/src/lib.rs), [`rs256`](contracts/libs/rs256/src/lib.rs), [`jwt`](contracts/libs/jwt/src/lib.rs) |
+| [1. Google sign-in checked on chain](#1-google-sign-in-checked-on-chain) | [/app](https://totient-stellar.vercel.app/app) | [`login`](contracts/login/src/lib.rs), [`rs256`](contracts/libs/rs256/src/lib.rs), [`jwt`](contracts/libs/jwt/src/lib.rs) |
 | [2. Session keys and signed actions](#2-session-keys-and-signed-actions) | any action after sign-in | [`authorize`](contracts/login/src/lib.rs), [`session.ts`](web/src/lib/session.ts) |
 | [3. The fee relayer](#3-the-fee-relayer) | used by every walletless action | [`relayer.ts`](web/src/lib/relayer.ts), [`guard.ts`](web/src/lib/guard.ts) |
-| [4. Polls](#4-polls-one-google-account-one-vote) | `/poll` | [`poll`](contracts/poll/src/lib.rs) |
-| [5. Company votes](#5-company-votes-with-invite-links) | `/org` | [`org`](contracts/org/src/lib.rs) |
-| [6. Totient Account](#6-totient-account) | `/account` | [`account`](contracts/account/src/lib.rs) |
-| [7. Gift links](#7-gift-links) | `/account` | [`gift.rs`](contracts/account/src/gift.rs) |
-| [8. Account history](#8-account-history) | `/account` | [`history.ts`](web/src/lib/history.ts) |
-| [9. Wallet link](#9-wallet-link) | `/app` | [`link_wallet`](contracts/login/src/lib.rs) |
-| [10. Guestbook](#10-guestbook-a-second-app-built-on-totient) | `/guestbook` | [`guestbook`](contracts/guestbook/src/lib.rs) |
-| [11. Key registry](#11-the-2-of-3-key-registry) | `/trust` | [`keys`](contracts/keys/src/lib.rs) |
-| [12. Attack Lab](#12-attack-lab) | `/lab` | [`lab`](contracts/lab/src/lib.rs) |
-| [13. Check a login yourself](#13-check-a-login-yourself) | `/check` | [`txcheck.ts`](web/src/lib/txcheck.ts) |
-| [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | `/trust`, `/verify` | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
-| [15. Contract builder](#15-contract-builder) | `/build` | [`presets.ts`](web/src/app/build/presets.ts) |
+| [4. Polls](#4-polls-one-google-account-one-vote) | [/poll](https://totient-stellar.vercel.app/poll) | [`poll`](contracts/poll/src/lib.rs) |
+| [5. Company votes](#5-company-votes-with-invite-links) | [/org](https://totient-stellar.vercel.app/org) | [`org`](contracts/org/src/lib.rs) |
+| [6. Totient Account](#6-totient-account) | [/account](https://totient-stellar.vercel.app/account) | [`account`](contracts/account/src/lib.rs) |
+| [7. Gift links](#7-gift-links) | [/account](https://totient-stellar.vercel.app/account) | [`gift.rs`](contracts/account/src/gift.rs) |
+| [8. Account history](#8-account-history) | [/account](https://totient-stellar.vercel.app/account) | [`history.ts`](web/src/lib/history.ts) |
+| [9. Wallet link](#9-wallet-link) | [/app](https://totient-stellar.vercel.app/app) | [`link_wallet`](contracts/login/src/lib.rs) |
+| [10. Guestbook](#10-guestbook-a-second-app-built-on-totient) | [/guestbook](https://totient-stellar.vercel.app/guestbook) | [`guestbook`](contracts/guestbook/src/lib.rs) |
+| [11. Key registry](#11-the-2-of-3-key-registry) | [/trust](https://totient-stellar.vercel.app/trust) | [`keys`](contracts/keys/src/lib.rs) |
+| [12. Attack Lab](#12-attack-lab) | [/lab](https://totient-stellar.vercel.app/lab) | [`lab`](contracts/lab/src/lib.rs) |
+| [13. Check a login yourself](#13-check-a-login-yourself) | [/check](https://totient-stellar.vercel.app/check) | [`txcheck.ts`](web/src/lib/txcheck.ts) |
+| [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | [/trust](https://totient-stellar.vercel.app/trust), [/verify](https://totient-stellar.vercel.app/verify) | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
+| [15. Contract builder](#15-contract-builder) | [/build](https://totient-stellar.vercel.app/build) | [`presets.ts`](web/src/app/build/presets.ts) |
 
 ### 1. Google sign-in checked on chain
 
