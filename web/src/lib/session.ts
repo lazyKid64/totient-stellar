@@ -6,7 +6,7 @@
 // tab's sessionStorage.
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { nextSeq, send } from "./api";
-import { NETWORK_ID, LINK_SUFFIX, CONTRACTS, SESSION_SECONDS } from "./config";
+import { NETWORK_ID, LINK_SUFFIX, CONTRACTS, type LoginContract, SESSION_SECONDS } from "./config";
 import { actionMessage, b64url, fromHex, loginNonce, toHex } from "./encoding";
 
 export type Pending = {
@@ -112,21 +112,27 @@ async function webCryptoKey(): Promise<CryptoKeyPair | null> {
   }
 }
 
-/** Makes a session key for a sign-in that is about to start. */
-export async function newPending(link?: string): Promise<Pending> {
+export type NewKey = { sk?: string; pub: string; exp: number };
+
+/** Makes a session key that is good until exp. */
+export async function newKey(): Promise<NewKey> {
   const exp = now() + SESSION_SECONDS;
-  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
-  let p: Pending;
   const kp = await webCryptoKey();
   if (kp) {
     const pub = toHex(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
     await pruneKeys().catch(() => undefined);
     await store("readwrite", (s) => s.put({ key: kp.privateKey, exp } satisfies Stored, pub));
-    p = { pub, exp, state, link };
-  } else {
-    const sk = ed25519.utils.randomSecretKey();
-    p = { sk: toHex(sk), pub: toHex(ed25519.getPublicKey(sk)), exp, state, link };
+    return { pub, exp };
   }
+  const sk = ed25519.utils.randomSecretKey();
+  return { sk: toHex(sk), pub: toHex(ed25519.getPublicKey(sk)), exp };
+}
+
+export const newState = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
+
+/** Makes a session key for a sign-in that is about to start. */
+export async function newPending(link?: string): Promise<Pending> {
+  const p: Pending = { ...(await newKey()), state: newState(), link };
   sessionStorage.setItem(PENDING, JSON.stringify(p));
   return p;
 }
@@ -170,10 +176,14 @@ export function loadActive(): Active | null {
   return null;
 }
 
+/** Deletes a session key from this browser. */
+export function forgetKey(k: { sk?: string; pub: string } | null) {
+  if (k && !k.sk) void store("readwrite", (s) => s.delete(k.pub)).catch(() => undefined);
+}
+
 /** Forgets the session and its key in this browser. */
 export function signOut() {
-  const a = read<Active>(ACTIVE);
-  if (a && !a.sk) void store("readwrite", (s) => s.delete(a.pub)).catch(() => undefined);
+  forgetKey(read<Active>(ACTIVE));
   sessionStorage.removeItem(ACTIVE);
   for (const fn of ["Vote", "Sign"]) sessionStorage.removeItem(`${LAST}.${fn}`);
   sessionStorage.removeItem(PENDING);
@@ -181,8 +191,14 @@ export function signOut() {
 }
 
 /** Signs an action for authorize, as called from callerContract ("" = direct). */
-export async function signAction(a: Active, callerContract: string, action: string, seq: number): Promise<string> {
-  const msg = actionMessage(NETWORK_ID, CONTRACTS.login, callerContract, action, seq);
+export async function signAction(
+  a: { sk?: string; pub: string },
+  callerContract: string,
+  action: string,
+  seq: number,
+  login: LoginContract = "login",
+): Promise<string> {
+  const msg = actionMessage(NETWORK_ID, CONTRACTS[login], callerContract, action, seq);
   if (a.sk) return toHex(ed25519.sign(msg, fromHex(a.sk)));
   const stored = await store<Stored>("readonly", (s) => s.get(a.pub) as IDBRequest<Stored>);
   if (!stored) throw new Error("This session's key is gone from this browser. Please sign in again.");
@@ -191,9 +207,15 @@ export async function signAction(a: Active, callerContract: string, action: stri
 
 /** Signs an action with the session's next sequence number, read from the
  *  chain. Returns the signed fields every relayed request carries. */
-export async function signNext(a: Active, callerContract: string, action: string, gone?: string) {
-  const seq = await nextSeq(a.pub, gone);
-  return { sessionPub: a.pub, seq, sig: await signAction(a, callerContract, action, seq) };
+export async function signNext(
+  a: { sk?: string; pub: string },
+  callerContract: string,
+  action: string,
+  gone?: string,
+  login: LoginContract = "login",
+) {
+  const seq = await nextSeq(a.pub, gone, login);
+  return { sessionPub: a.pub, seq, sig: await signAction(a, callerContract, action, seq, login) };
 }
 
 /** Ends the session on chain (logout). Throws why the chain or relayer

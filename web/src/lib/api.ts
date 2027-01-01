@@ -1,5 +1,6 @@
 // Calls from the browser to the app's own /api routes. Each one answers
 // { ok: true, ... } or { ok: false, error }.
+import type { LoginContract } from "./config";
 import { fmtXlm } from "./xlm";
 
 type Failure = { ok: false; error?: string };
@@ -39,8 +40,10 @@ export const where = (r: Receipt) => `in ledger ${r.ledger.toLocaleString()} for
 export const SESSION_GONE = "Your session is not on chain any more. Sign in again.";
 
 /** The sequence number a session's next signature must use. */
-export async function nextSeq(pub: string, gone = SESSION_GONE): Promise<number> {
-  const r = (await fetch(`/api/session?pub=${pub}`).then((x) => x.json())) as Reply<{ session: { nextSeq: number } | null }>;
+export async function nextSeq(pub: string, gone = SESSION_GONE, login: LoginContract = "login"): Promise<number> {
+  const r = (await fetch(`/api/session?pub=${pub}${login === "privateLogin" ? "&private=1" : ""}`).then((x) => x.json())) as Reply<{
+    session: { nextSeq: number } | null;
+  }>;
   if (!r?.ok || !r.session) throw new Error(gone);
   return r.session.nextSeq;
 }

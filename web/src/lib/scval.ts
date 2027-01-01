@@ -60,6 +60,14 @@ type Type = keyof typeof TYPES;
 /** What a session signs with: its key, the sequence number and the signature. */
 const SIGNED: Type[] = ["hex", "u64", "hex"];
 
+const POLL: Record<string, Type[]> = {
+  vote: ["u32", "u32", ...SIGNED],
+  vote_with_wallet: ["address", "u32", "u32"],
+  poll: ["u32"],
+  vote_of: ["u32", "hex"],
+  count: [],
+};
+
 /** Argument types by contract and function. */
 const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
   login: {
@@ -73,13 +81,14 @@ const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
     logins: [],
   },
   keys: { info: [], lookup: ["text"], status: ["text"] },
-  poll: {
-    vote: ["u32", "u32", ...SIGNED],
-    vote_with_wallet: ["address", "u32", "u32"],
-    poll: ["u32"],
-    vote_of: ["u32", "hex"],
-    count: [],
+  poll: POLL,
+  privateLogin: {
+    login: ["text", "hex", "hex", "u64", "hex"],
+    logout: SIGNED,
+    session: ["hex"],
+    logins: [],
   },
+  privatePoll: POLL,
   guestbook: {
     sign: ["text", ...SIGNED],
     sign_with_wallet: ["address", "text"],

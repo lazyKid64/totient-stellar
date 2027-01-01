@@ -1,5 +1,6 @@
 // Public configuration. Nothing here is secret: the OAuth client ID is public
 // by design, and the relayer key is read only on the server (relayer.ts).
+import privateDeployment from "@/deployments/private.json";
 import deployment from "@/deployments/testnet.json";
 
 export const CLIENT_ID =
@@ -12,9 +13,14 @@ export const PASSPHRASE = deployment.passphrase;
 export const NETWORK_ID = "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472";
 export const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
 
-/** The deployed contracts (src/deployments/testnet.json). */
-export const CONTRACTS = deployment.contracts;
+/** The deployed contracts (src/deployments). */
+export const CONTRACTS = { ...deployment.contracts, ...privateDeployment.contracts };
 export type ContractName = keyof typeof CONTRACTS;
+/** The two contracts that open sessions: the public and the private sign-in. */
+export type LoginContract = "login" | "privateLogin";
+/** The public key of the service that gives each Google account its secret
+ *  number for private sign-in, as the private login contract has it. */
+export const SALT_KEY: [string, string] = [privateDeployment.saltKey.slice(0, 64), privateDeployment.saltKey.slice(64)];
 /** The ledger the contracts were deployed in, so no event is older. */
 export const FROM_LEDGER: number = deployment.fromLedger;
 

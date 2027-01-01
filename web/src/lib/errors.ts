@@ -123,6 +123,7 @@ const REASONS: Record<number, string> = {
   1009: "this drop is still open",
   1010: "what was left already went back",
   601: "no such attack",
+  1101: "the zero-knowledge proof does not hold for this sign-in",
 };
 
 /** The reason for a contract's error code. */

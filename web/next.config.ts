@@ -11,10 +11,10 @@ const isDev = process.env.NODE_ENV === "development";
 // Inline scripts stay allowed: Next streams page data in inline scripts, and
 // nonces would force every page to render per request, which cacheComponents
 // (partial prerendering) does not support.
-const cspWith = (connect: string) =>
+const cspWith = (connect: string, proving = false) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${proving ? " 'wasm-unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -29,6 +29,14 @@ const CSP = cspWith("");
 // /check fetches Google's public key list from the browser, so a judge does
 // not have to trust our server for it. Only that page may reach Google.
 const CHECK_CSP = cspWith(" https://www.googleapis.com");
+// /private runs the zero-knowledge prover: WebAssembly (which the library
+// carries as a data: URL) on several threads. Threads need shared memory, which
+// browsers give only to pages that embed nothing from other sites (COEP). The
+// prover's workers take their policy from their own script's response.
+const PROVING = [
+  { key: "Content-Security-Policy", value: cspWith(" data:", true) },
+  { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -46,6 +54,9 @@ const nextConfig: NextConfig = {
         source: "/check",
         headers: [{ key: "Content-Security-Policy", value: CHECK_CSP }, ...SECURITY_HEADERS],
       },
+      { source: "/private", headers: PROVING },
+      { source: "/_next/static/:path*", headers: PROVING },
+      { source: "/zk/srs.bin", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };

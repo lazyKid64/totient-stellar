@@ -72,6 +72,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         href: "/app",
       },
       {
+        title: "Private sign-in",
+        what: "A zero-knowledge proof shows that Google signed you in, and keeps your account number off the chain.",
+        label: "Sign in privately",
+        href: "/private",
+      },
+      {
         title: "No wallet, no seed phrase",
         what: "Your browser makes a one-time key that lasts for one short session.",
         label: "See your session",

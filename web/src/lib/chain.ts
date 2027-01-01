@@ -1,5 +1,5 @@
 import "server-only";
-import { CONTRACTS } from "./config";
+import { CONTRACTS, type LoginContract } from "./config";
 import type { DropRef, DropView } from "./drop";
 import { HEX32, STELLAR_ADDRESS } from "./formats";
 import { reasonOf } from "./errors";
@@ -24,9 +24,9 @@ const seconds = () => Math.floor(Date.now() / 1000);
 
 export type ChainSession = { identity: string; expires: number; nextSeq: number };
 
-/** Reads a session from the login contract, or null if the key has none. */
-export async function readSession(pub: string): Promise<ChainSession | null> {
-  const s = await view<{ identity: Uint8Array; expires: bigint; next_seq: bigint } | null>("login", "session", requireHex(pub));
+/** Reads a session from a login contract, or null if the key has none. */
+export async function readSession(pub: string, login: LoginContract = "login"): Promise<ChainSession | null> {
+  const s = await view<{ identity: Uint8Array; expires: bigint; next_seq: bigint } | null>(login, "session", requireHex(pub));
   if (!s || Number(s.expires) <= seconds()) return null;
   return { identity: hex(s.identity), expires: Number(s.expires), nextSeq: Number(s.next_seq) };
 }
@@ -36,7 +36,7 @@ export async function knownIdentity(identity: string): Promise<boolean> {
   return (await view("login", "profile", requireHex(identity))) !== null;
 }
 
-export const readLogins = () => view<number>("login", "logins");
+export const readLogins = (login: LoginContract = "login") => view<number>(login, "logins");
 
 const statusText = (code: number) => (code === 0 ? "active" : reasonOf(code));
 const statusCache = new Map<string, { at: number; status: string }>();
@@ -96,8 +96,11 @@ export async function readKeys(): Promise<KeysView> {
 
 export type PollView = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
 
-export async function readPoll(id: number): Promise<PollView> {
-  const p = await view<Omit<PollView, "closes" | "open"> & { closes: bigint }>("poll", "poll", requireId(id));
+/** The poll that takes public sign-ins, or the one for private sign-ins. */
+export type PollContract = "poll" | "privatePoll";
+
+export async function readPoll(id: number, contract: PollContract = "poll"): Promise<PollView> {
+  const p = await view<Omit<PollView, "closes" | "open"> & { closes: bigint }>(contract, "poll", requireId(id));
   const closes = Number(p.closes);
   return { id: p.id, question: p.question, options: p.options, counts: p.counts, closes, open: seconds() < closes };
 }
@@ -106,12 +109,12 @@ export async function readPoll(id: number): Promise<PollView> {
 const newest = (count: number, n: number) => Array.from({ length: Math.min(count, n) }, (_, i) => count - i);
 
 /** Reads every poll, newest first. */
-export async function readPolls(): Promise<PollView[]> {
-  return Promise.all(newest(await view<number>("poll", "count"), 50).map(readPoll));
+export async function readPolls(contract: PollContract = "poll"): Promise<PollView[]> {
+  return Promise.all(newest(await view<number>(contract, "count"), 50).map((id) => readPoll(id, contract)));
 }
 
-export async function hasVoted(id: number, identity: string): Promise<boolean> {
-  return (await view("poll", "vote_of", requireId(id), requireHex(identity))) !== null;
+export async function hasVoted(id: number, identity: string, contract: PollContract = "poll"): Promise<boolean> {
+  return (await view(contract, "vote_of", requireId(id), requireHex(identity))) !== null;
 }
 
 /** The guestbook entry signed by identity, if any. */

@@ -1,7 +1,7 @@
 import "server-only";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import type { ChainSession } from "./chain";
-import { NETWORK_ID, CONTRACTS } from "./config";
+import { NETWORK_ID, CONTRACTS, type LoginContract } from "./config";
 import { actionMessage, fromHex } from "./encoding";
 import { HEX32, SIGNATURE } from "./formats";
 
@@ -48,8 +48,8 @@ export function verifySignature(sig: string, msg: Uint8Array, pub: string): bool
 }
 
 /** Whether the session key signed this action for callerContract. */
-export function signedAction(s: Signed, callerContract: string, action: string): boolean {
-  return verifySignature(s.sig, actionMessage(NETWORK_ID, CONTRACTS.login, callerContract, action, s.seq), s.sessionPub);
+export function signedAction(s: Signed, callerContract: string, action: string, login: LoginContract = "login"): boolean {
+  return verifySignature(s.sig, actionMessage(NETWORK_ID, CONTRACTS[login], callerContract, action, s.seq), s.sessionPub);
 }
 
 /** Refuses a session that is missing, over, or at another sequence number. */
