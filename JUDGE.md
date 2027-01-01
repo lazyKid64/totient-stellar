@@ -49,4 +49,4 @@ cd contracts && cargo test --workspace   # the contract tests
 
 ## What is not finished
 
-It is an unaudited beta on testnet. Our team holds all three keys that post Google's public keys on chain, your Google account number is public in a normal sign-in, and one person can own several Google accounts. Private sign-in hides the number, but only its own poll uses it, and its circuit is unaudited. Cash out works with a test anchor only. The full list is in the [README](README.md#what-is-not-finished).
+It is an unaudited beta on testnet. Our team holds all three keys that post Google's public keys on chain, your Google account number is public in a normal sign-in, and one person can own several Google accounts. Private sign-in hides the number, but only its own poll uses it, and its circuit is unaudited. Cash out works with a test anchor only. The full list is in [SECURITY.md](SECURITY.md#known-limits).

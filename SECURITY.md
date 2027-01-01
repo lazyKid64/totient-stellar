@@ -6,7 +6,7 @@ Totient is an unaudited beta on Stellar testnet. Do not use it for anything of v
 
 - **Google**, as with any Google sign-in. Google could sign a token for any account.
 - **The key attesters.** A contract cannot fetch Google's public keys, so attesters post them. A key needs 2 of 3 attesters and a public delay, in which any attester can veto it. **Today the team holds all three attester keys.** Two of them together could approve a fake key and, after the delay, sign in as anyone.
-- **The delay on this testnet is 10 minutes**, so that a demo can start the same day. A real deployment should use hours.
+- **The delay on this testnet is 10 minutes**, so that a demo can start the same day. A real deployment should use hours. Someone has to run [`tools/attest.py`](tools/attest.py) when Google changes its keys.
 
 You do not have to trust the relayer. It pays fees and can refuse to send something, but every contract checks the user's own signature. The website's code does run in your browser, so a hacked site could sign as you while your session is open.
 
@@ -75,6 +75,7 @@ A separate contract, [`private-login`](contracts/private-login), takes a zero-kn
 - **Lost Google account.** Only a linked wallet can then withdraw from a Totient Account, and links last 90 days.
 - **Pause.** One attester can pause the registry, which stops sign-ins and freezes the account contract until two attesters agree to unpause it.
 - **Script injected in the page** could sign while the page is open. The key cannot be copied out of the browser, a session lasts at most an hour, and linking a wallet always takes a new Google sign-in.
+- **List payouts and a live SDP server.** SDP's own code accepts the files we export, but nobody has run both together.
 - **Spending limits without Redis.** The relayer's limits are in memory unless Redis is set up, so they are weaker on a host with several instances.
 
 Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total. A crowd drop or a list payout holds at most 1,000 XLM or 1,000 USDC.

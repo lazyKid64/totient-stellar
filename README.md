@@ -29,7 +29,7 @@
   <a href="https://github.com/lazyKid64/totient-stellar/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lazyKid64/totient-stellar/actions/workflows/ci.yml/badge.svg" /></a>
 </p>
 
-> **Status:** an unaudited beta on **Stellar testnet**, built for Stellar Hacks: Full Orbit. It uses free test XLM, which has no value. See [what is not finished](#what-is-not-finished).
+> **Status:** an unaudited beta on **Stellar testnet**, built for Stellar Hacks: Full Orbit. It uses free test XLM, which has no value.
 
 ## Why Totient
 
@@ -526,18 +526,6 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 
 </details>
 
-## What is not finished
-
-- **The team holds all three attester keys.** Two of them could approve a fake Google key. Independent attesters are the next step.
-- **New Google keys wait only 10 minutes** on this testnet, so that a demo could start the same day. A real deployment should use hours. Someone has to run [`tools/attest.py`](tools/attest.py) when Google changes its keys.
-- **The normal sign-in shows your Google account number.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. [Private sign-in](#23-private-sign-in) hides the number, but only the private poll uses it so far.
-- **One Google account is not one person.** People can own several.
-- **Nobody outside the team has audited it.**
-- **List payouts are not tested against a live SDP server.** SDP's own code accepts the files, but nobody has run both together.
-- Nothing in the app is mocked. Only the automated tests use a stand-in for Google's signing key.
-
-Based on the author's earlier Totient design; all Stellar code was written for this hackathon.
-
 ## Roadmap
 
 - **Independent attesters**, so that no one team can approve a key, and a longer public delay.
@@ -562,6 +550,8 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |
 | [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
 | [`logo/`](logo) | The README banners |
+
+Based on the author's earlier Totient design; all Stellar code was written for this hackathon.
 
 [MIT license](LICENSE).
 
