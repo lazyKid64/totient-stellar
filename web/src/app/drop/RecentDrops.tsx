@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/button";
 import { read } from "@/lib/api";
-import { type DropView, openDrop } from "@/lib/drop";
-import { fmtXlm } from "@/lib/xlm";
+import { dropHash, type DropView, openDrop } from "@/lib/drop";
+import { fmtCoin } from "@/lib/xlm";
 
 const STATUS: Record<DropView["status"], string> = {
   open: "open",
@@ -34,7 +34,7 @@ export default function RecentDrops() {
       {drops?.length === 0 && <p className="muted">No drops yet. Make the first one below.</p>}
       {drops?.map((d) => (
         <div
-          key={d.id}
+          key={dropHash(d)}
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -48,10 +48,10 @@ export default function RecentDrops() {
           <div style={{ minWidth: 0 }}>
             <strong style={{ overflowWrap: "anywhere" }}>{d.title}</strong>
             <div className="muted" style={{ fontSize: 13 }}>
-              {fmtXlm(d.share)} each · {d.claimed} of {d.people} claimed · {STATUS[d.status]}
+              {fmtCoin(d.share, d.coin)} each · {d.claimed} of {d.people} claimed · {STATUS[d.status]}
             </div>
           </div>
-          <Button variant={d.status === "open" ? undefined : "dark"} onClick={() => openDrop(d.id)}>
+          <Button variant={d.status === "open" ? undefined : "dark"} onClick={() => openDrop(d)}>
             Open
           </Button>
         </div>

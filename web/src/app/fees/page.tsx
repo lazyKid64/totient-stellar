@@ -16,6 +16,10 @@ const COSTS: [string, string, string][] = [
   ["Claim a gift", "4.4 million", "0.001"],
   ["Make a crowd drop (the sender pays)", "0.9 million", "0.084"],
   ["Claim a share of a crowd drop", "4.3 million", "0.016 – 0.031"],
+  ["Get a badge", "2.3 million", "0.020 – 0.037"],
+  ["Create a smart wallet", "1.6 million", "0.034"],
+  ["Send USDC from a smart wallet", "2.6 million", "0.001"],
+  ["Claim a share of a USDC drop", "2.7 million", "0.038"],
   ["Open a company vote", "2.6 million", "0.063"],
   ["Cast an invited vote", "3.6 million", "0.025"],
   ["Sign out", "1.7 million", "0.001"],
@@ -37,7 +41,7 @@ const LIMITS: [string, string][] = [
   ["One vote per Google account", "This raises the cost of fake votes. It is not proof of personhood: new Google accounts are cheap."],
   [
     "Relayer for wallet-less users",
-    "Transactions from users without a wallet come from one relayer address that pays the fee. It can refuse service, but it cannot forge a login or a vote: the contract checks every signature.",
+    "Transactions from users without a wallet come from one relayer address that pays the fee. It also pays for transactions your own wallet signs, up to 10 an hour per wallet; past that your wallet pays. It can refuse service, but it cannot forge a login or a vote: the contract checks every signature.",
   ],
   ["Google only", "Other providers (Apple, Microsoft) use the same RS256 flow and could be added as more issuers."],
 ];

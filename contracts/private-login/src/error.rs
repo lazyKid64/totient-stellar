@@ -21,5 +21,5 @@ pub enum Error {
     /// Actions that start with `totient:` are reserved.
     ReservedAction = 36,
     /// The proof does not show a Google sign-in for this session and identity.
-    BadProof = 901,
+    BadProof = 1101,
 }

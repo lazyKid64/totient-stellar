@@ -44,7 +44,19 @@ export const NAV_ICONS = {
       <path d="m10.85 12.15 8.15-8.15M16 7l3 3M18 5l2 2" />
     </>
   ),
-  "/poll": <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />,
+  "/drop": <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />,
+  "/wallet": (
+    <>
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V18a2 2 0 0 0 2 2h14V8H6.5A2.5 2.5 0 0 1 4 7.5Z" />
+      <path d="M16 14h.01" />
+    </>
+  ),
+  "/badge": (
+    <>
+      <circle cx="12" cy="9" r="6" />
+      <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
+    </>
+  ),
   "/account": (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -84,6 +96,28 @@ export const FEATURES_ITEMS: DrawerItem[] = [
     ),
   },
   {
+    title: "Smart wallet",
+    desc: "USDC and XLM, guarded by your face or finger",
+    href: "/wallet",
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V18a2 2 0 0 0 2 2h14V8H6.5A2.5 2.5 0 0 1 4 7.5Z" />
+        <path d="M16 14h.01" />
+      </Icon>
+    ),
+  },
+  {
+    title: "Badges",
+    desc: "One per Google account, never transferable",
+    href: "/badge",
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <circle cx="12" cy="9" r="6" />
+        <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
+      </Icon>
+    ),
+  },
+  {
     title: "Guestbook Contract",
     desc: "Example importer: session key & linked wallet",
     href: "/guestbook",
@@ -91,6 +125,16 @@ export const FEATURES_ITEMS: DrawerItem[] = [
       <Icon size={15} stroke={1.7}>
         <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" />
         <path d="M8 8h8M8 12h6" />
+      </Icon>
+    ),
+  },
+  {
+    title: "Live poll",
+    desc: "One Google account, one vote",
+    href: "/poll",
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />
       </Icon>
     ),
   },

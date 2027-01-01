@@ -628,6 +628,7 @@ dependencies = [
  "elliptic-curve",
  "rfc6979",
  "signature 2.2.0",
+ "spki 0.7.3",
 ]
 
 [[package]]
@@ -685,6 +686,8 @@ dependencies = [
  "ff",
  "generic-array",
  "group",
+ "pem-rfc7468",
+ "pkcs8 0.10.2",
  "rand_core",
  "sec1",
  "subtle",
@@ -1581,6 +1584,7 @@ dependencies = [
  "base16ct",
  "der 0.7.10",
  "generic-array",
+ "pkcs8 0.10.2",
  "subtle",
  "zeroize",
 ]
@@ -2129,7 +2133,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "totient-badge"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "totient-interface",
+]
+
+[[package]]
 name = "totient-drop"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "totient-interface",
+]
+
+[[package]]
+name = "totient-factory"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
@@ -2209,12 +2229,15 @@ version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
  "hex",
+ "p256",
  "rand",
  "rsa",
  "serde_json",
  "soroban-sdk",
  "totient-account",
+ "totient-badge",
  "totient-drop",
+ "totient-factory",
  "totient-guestbook",
  "totient-interface",
  "totient-keys",
@@ -2223,6 +2246,15 @@ dependencies = [
  "totient-org",
  "totient-poll",
  "totient-private-login",
+ "totient-wallet",
+]
+
+[[package]]
+name = "totient-wallet"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "totient-interface",
 ]
 
 [[package]]

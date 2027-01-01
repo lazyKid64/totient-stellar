@@ -4,18 +4,19 @@ import { useCallback, useState } from "react";
 import Button from "@/components/ui/button";
 import { read, type Receipt, send, where } from "@/lib/api";
 import { CONTRACTS, txUrl } from "@/lib/config";
-import { claimDropAction, type DropView, openDrop } from "@/lib/drop";
+import { claimDropAction, dropHash, type DropRef, type DropView, openDrop } from "@/lib/drop";
 import { signInHref } from "@/lib/returnto";
 import { type Active, loadActive, signNext } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
 import { callWithWallet, connectWallet } from "@/lib/wallet";
-import { fmtXlm } from "@/lib/xlm";
+import { fmtCoin } from "@/lib/xlm";
 import ShareDrop from "./ShareDrop";
 
 type Loaded = { drop: DropView; got: boolean };
 
 /** One drop: claim a share, try a second time, share the link. */
-export default function ClaimShare({ id }: { id: number }) {
+export default function ClaimShare({ at }: { at: DropRef }) {
+  const { coin, id } = at;
   const [data, setData] = useState<Loaded | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ text: string; hash: string } | null>(null);
@@ -24,11 +25,11 @@ export default function ClaimShare({ id }: { id: number }) {
 
   const load = useCallback(
     async (s: Active | null) => {
-      const r = await read<Loaded>(`/api/drop?id=${id}${s ? `&who=${s.identity}` : ""}`);
+      const r = await read<Loaded>(`/api/drop?id=${id}&coin=${coin}${s ? `&who=${s.identity}` : ""}`);
       if (r?.ok) setData(r);
       else setErr(r?.error ?? "Could not read this drop from the chain.");
     },
-    [id],
+    [id, coin],
   );
   const [session] = useSession(load);
 
@@ -49,8 +50,8 @@ export default function ClaimShare({ id }: { id: number }) {
   const claim = async () => {
     const s = loadActive();
     if (!s) throw new Error("Your session has ended. Sign in again.");
-    const signed = await signNext(s, CONTRACTS.drop, claimDropAction(id));
-    return send<Receipt>("/api/drop", { id, ...signed }, "The relayer did not submit the claim.");
+    const signed = await signNext(s, coin === "XLM" ? CONTRACTS.drop : CONTRACTS.factory, claimDropAction(at));
+    return send<Receipt>("/api/drop", { id, coin, ...signed }, "The relayer did not submit the claim.");
   };
 
   if (!data) return <p className="muted">{err ?? "Looking up the drop on chain…"}</p>;
@@ -61,7 +62,10 @@ export default function ClaimShare({ id }: { id: number }) {
   const claimFirst = () =>
     run(async () => {
       const r = await claim();
-      setDone({ text: `${fmtXlm(drop.share)} is in your Totient Account, ${where(r)}. You paid nothing.`, hash: r.hash });
+      setDone({
+        text: `${fmtCoin(drop.share, coin)} is in your ${coin === "XLM" ? "Totient Account" : "smart wallet"}, ${where(r)}. You paid nothing.`,
+        hash: r.hash,
+      });
     });
   const claimAgain = () =>
     run(async () => {
@@ -73,8 +77,11 @@ export default function ClaimShare({ id }: { id: number }) {
     });
   const refund = () =>
     run(async () => {
-      const r = await callWithWallet(await connectWallet(), { contract: "drop", fn: "refund", args: [id] });
-      setDone({ text: `The unclaimed XLM went back to the sender, ${where(r)}.`, hash: r.hash });
+      const r = await callWithWallet(
+        await connectWallet(),
+        coin === "XLM" ? { contract: "drop", fn: "refund", args: [id] } : { contract: "factory", fn: "refund_drop", args: [id] },
+      );
+      setDone({ text: `The unclaimed ${coin} went back to the sender, ${where(r)}.`, hash: r.hash });
     });
 
   let step: React.ReactNode;
@@ -85,7 +92,7 @@ export default function ClaimShare({ id }: { id: number }) {
           <strong>You have your share.</strong> This Google account cannot claim another one, from any browser.
         </p>
         <div className="btns">
-          <Button href="/account">Open my account</Button>
+          <Button href={coin === "XLM" ? "/account" : "/wallet"}>{coin === "XLM" ? "Open my account" : "Open my wallet"}</Button>
           {session && (
             <Button variant="dark" disabled={busy} onClick={() => void claimAgain()}>
               {busy ? "Trying…" : "Try to claim again"}
@@ -109,12 +116,12 @@ export default function ClaimShare({ id }: { id: number }) {
   else if (session)
     step = (
       <Button size="lg" disabled={busy} onClick={() => void claimFirst()}>
-        {busy ? "Claiming…" : `Claim my ${fmtXlm(drop.share)}`}
+        {busy ? "Claiming…" : `Claim my ${fmtCoin(drop.share, coin)}`}
       </Button>
     );
   else
     step = (
-      <Button size="lg" href={signInHref(`/drop#${id}`)}>
+      <Button size="lg" href={signInHref(`/drop#${dropHash(at)}`)}>
         Sign in with Google to claim
       </Button>
     );
@@ -127,7 +134,7 @@ export default function ClaimShare({ id }: { id: number }) {
             {drop.title}
           </h2>
           <p style={{ margin: 0, fontSize: 18 }}>
-            <strong>{fmtXlm(drop.share)}</strong> for each person. {left} of {drop.people} shares left.
+            <strong>{fmtCoin(drop.share, coin)}</strong> for each person. {left} of {drop.people} shares left.
           </p>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>
             {ended ? "Ended" : "Ends"} {new Date(drop.ends * 1000).toLocaleString()} · from{" "}
@@ -158,7 +165,7 @@ export default function ClaimShare({ id }: { id: number }) {
         )}
       </section>
       <section className="card">
-        <ShareDrop id={id} />
+        <ShareDrop at={at} />
       </section>
       <div>
         <Button variant="dark" onClick={() => openDrop(null)}>

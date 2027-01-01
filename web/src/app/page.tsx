@@ -78,6 +78,174 @@ export default function Home() {
               <p>Sign in, hold XLM and send it to people who have never owned a wallet.</p>
             </div>
             <div className="trio">
+              <Link className="prod" href="/drop">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>One link, whole crowd</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    1 <small>XLM each</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>First claim</span>
+                    <span className="yes">paid</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Same account again</span>
+                    <span className="no">refused</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Wallet needed</span>
+                    <span className="yes">none</span>
+                  </div>
+                  <span className="fake end">Claim my 1 XLM</span>
+                </div>
+                <h3>Pay a crowd with one link</h3>
+                <p>Put the QR code on a poster. Each Google account gets one share, and the contract refuses a second claim.</p>
+                <Go>Open a crowd drop</Go>
+              </Link>
+              <Link className="prod" href="/drop">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Pay in dollars</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    5 <small>USDC each</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Locked by the contract</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Share per Google account</span>
+                    <span>one</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Paid into</span>
+                    <span>smart wallet</span>
+                  </div>
+                  <span className="fake end">Claim my 5 USDC</span>
+                </div>
+                <h3>Drop USDC on a crowd</h3>
+                <p>The same link and the same one-share rule, paid in dollars. People can claim before they have ever made a wallet.</p>
+                <Go>Make a USDC drop</Go>
+              </Link>
+              <Link className="prod" href="/wallet">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Smart wallet</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    25 <small>USDC</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Owned by</span>
+                    <span>your Google account</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Seed phrase</span>
+                    <span className="yes">none</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Network fee</span>
+                    <span>0 XLM</span>
+                  </div>
+                  <span className="fake end">Send USDC</span>
+                </div>
+                <h3>Hold and send USDC</h3>
+                <p>A real Stellar address that your Google account controls. It can be paid by any wallet, and sending is free for you.</p>
+                <Go>Open your wallet</Go>
+              </Link>
+              <Link className="prod" href="/wallet">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Passkey</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    2 <small>keys</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Google login</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Face or fingerprint</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Stolen Google login alone</span>
+                    <span className="no">refused</span>
+                  </div>
+                  <span className="fake end">Add a passkey</span>
+                </div>
+                <h3>Add your face as a second key</h3>
+                <p>Nothing leaves the wallet without your passkey. If you lose it, your Google login can remove it after three days.</p>
+                <Go>Add a passkey</Go>
+              </Link>
+              <Link className="prod" href="/badge">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Badge</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    #12 <small>yours</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>Per Google account</span>
+                    <span className="yes">one</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Sell or move it</span>
+                    <span className="no">impossible</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Other contracts can check</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <span className="fake end">Get my badge</span>
+                </div>
+                <h3>Get a badge nobody can sell</h3>
+                <p>One per Google account. Any Stellar contract can check it before an airdrop or a vote.</p>
+                <Go>Get your badge</Go>
+              </Link>
+              <Link className="prod" href="/fees">
+                <div className="prod__ui" aria-hidden="true">
+                  <div className="prod__row">
+                    <span>Your own wallet</span>
+                    <span>Example</span>
+                  </div>
+                  <span className="prod__big">
+                    0 <small>XLM fee</small>
+                  </span>
+                  <hr />
+                  <div className="prod__row">
+                    <span>You sign</span>
+                    <span className="yes">Freighter</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Totient pays the fee</span>
+                    <span className="yes">✓</span>
+                  </div>
+                  <div className="prod__row">
+                    <span>Changes your transaction</span>
+                    <span className="no">never</span>
+                  </div>
+                  <span className="fake end">Sign in your wallet</span>
+                </div>
+                <h3>Keep your wallet, skip the fee</h3>
+                <p>Sign with your own wallet and our relayer pays the network fee, within daily limits.</p>
+                <Go>See fees and limits</Go>
+              </Link>
               <Link className="prod" href="/app">
                 <div className="prod__ui" aria-hidden="true">
                   <div className="prod__row">

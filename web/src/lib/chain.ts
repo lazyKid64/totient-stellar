@@ -1,8 +1,10 @@
 import "server-only";
-import type { DropView } from "./drop";
+import { CONTRACTS } from "./config";
+import type { DropRef, DropView } from "./drop";
 import { HEX32, STELLAR_ADDRESS } from "./formats";
 import { reasonOf } from "./errors";
-import { view } from "./rpc";
+import { contractExists, server, view, viewAt } from "./rpc";
+import type { Coin } from "./xlm";
 
 // Every read the app makes from the contracts, as the pages want to see it.
 
@@ -231,33 +233,92 @@ export async function giftsBy(sender: string): Promise<(GiftView & { link: strin
   return list.map((g) => ({ link: hex(g.link), ...giftView(g.gift) }));
 }
 
-/** One crowd drop, or null if there is none with this number. */
-export async function readDrop(id: number): Promise<DropView | null> {
+export type WalletView = {
+  address: string;
+  /** Whether the contract exists yet; it can be paid before. */
+  made: boolean;
+  /** In stroops, or the same unit of USDC. */
+  balances: Record<Coin, number>;
+  /** The passkey's credential id in hex, or null. */
+  credential: string | null;
+  /** When a requested removal of the passkey can be finished. */
+  recovery: number | null;
+  /** Whether that time has come. */
+  recoverable: boolean;
+  /** The latest ledger, which new approvals count from. */
+  ledger: number;
+};
+
+/** The address of an identity's smart wallet. */
+export const walletOf = (identity: string) => view<string>("factory", "wallet_of", requireHex(identity));
+
+/** What a contract holds of each coin. */
+async function balancesOf(address: string): Promise<Record<Coin, number>> {
+  const [xlm, usdc] = await Promise.all([view<bigint>("xlm", "balance", address), view<bigint>("usdc", "balance", address)]);
+  return { XLM: Number(xlm), USDC: Number(usdc) };
+}
+
+/** An identity's smart wallet, as the chain has it. */
+export async function readWallet(identity: string): Promise<WalletView> {
+  const address = await walletOf(identity);
+  const [made, balances, { sequence }] = await Promise.all([contractExists(address), balancesOf(address), server.getLatestLedger()]);
+  const info = made ? await viewAt<{ credential: Uint8Array | null; recovery: bigint | null }>(address, "info") : null;
+  const recovery = info?.recovery ? Number(info.recovery) : null;
+  return {
+    address,
+    made,
+    balances,
+    credential: info?.credential ? hex(info.credential) : null,
+    recovery,
+    recoverable: recovery !== null && recovery <= seconds(),
+    ledger: sequence,
+  };
+}
+
+export const countBadges = () => view<number>("badge", "count");
+
+/** An identity's badge, or null. */
+export async function badgeOf(identity: string): Promise<{ number: number; minted: number } | null> {
+  const b = await view<{ number: number; minted: bigint } | null>("badge", "badge_of", requireHex(identity));
+  return b && { number: b.number, minted: Number(b.minted) };
+}
+
+const DROP_CONTRACT = { XLM: "drop", USDC: "factory" } as const;
+
+/** One crowd drop, or null if there is none with this number, or it is in a
+ *  token the app does not know. */
+export async function readDrop({ coin, id }: DropRef): Promise<DropView | null> {
   const d = await view<{
     title: string;
     sender: string;
+    token?: string;
     share: bigint;
     people: number;
     claimed: number;
     ends: bigint;
     returned: boolean;
-  } | null>("drop", "drop", requireId(id));
-  if (!d) return null;
+  } | null>(DROP_CONTRACT[coin], "drop", requireId(id));
+  if (!d || (coin === "USDC" && d.token !== CONTRACTS.usdc)) return null;
   const { title, sender, people, claimed, returned } = d;
   const ends = Number(d.ends);
   const open = claimed < people ? "open" : "empty";
   const status = returned ? "returned" : seconds() >= ends ? "ended" : open;
-  return { id, title, sender, share: Number(d.share), people, claimed, ends, status };
+  return { coin, id, title, sender, share: Number(d.share), people, claimed, ends, status };
 }
 
-/** The newest drops, newest first. */
+/** The newest drops in both coins, those that end last first. */
 export async function readDrops(): Promise<DropView[]> {
-  const all = await Promise.all(newest(await view<number>("drop", "count"), 10).map(readDrop));
-  return all.filter((d) => d !== null);
+  const [xlm, usdc] = await Promise.all([view<number>("drop", "count"), view<number>("factory", "drops")]);
+  const refs: DropRef[] = [
+    ...newest(xlm, 10).map((id) => ({ coin: "XLM" as const, id })),
+    ...newest(usdc, 10).map((id) => ({ coin: "USDC" as const, id })),
+  ];
+  const all = (await Promise.all(refs.map(readDrop))).filter((d) => d !== null);
+  return all.sort((a, b) => b.ends - a.ends);
 }
 
-export async function hasClaimedDrop(id: number, identity: string): Promise<boolean> {
-  return view<boolean>("drop", "has_claimed", requireId(id), requireHex(identity));
+export async function hasClaimedDrop({ coin, id }: DropRef, identity: string): Promise<boolean> {
+  return view<boolean>(DROP_CONTRACT[coin], "has_claimed", requireId(id), requireHex(identity));
 }
 
 /** The Google identity linked to a wallet, if the link is current. */

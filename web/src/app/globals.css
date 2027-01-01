@@ -617,7 +617,7 @@
     border-color: var(--ok);
     text-decoration: none;
   }
-  @media (max-width: 960px) {
+  @media (max-width: 1239px) {
     .gt-nav,
     .gt-drawer {
       display: none;

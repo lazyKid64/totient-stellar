@@ -10,12 +10,13 @@ import { STELLAR_ADDRESS } from "./formats";
 export const WALLET_MISSING =
   "Stellar wallet not found. If Freighter (now called Varial) is installed, use a normal (not Incognito) window, make sure the extension is on, then reload this page.";
 
-/** What a wallet call answers with. `made` is the number of a new drop. */
-export type WalletReceipt = Receipt & { made?: number };
+/** What a wallet call answers with. `made` is the number of a new drop, and
+ *  `sponsored` says that the relayer paid the fee. */
+export type WalletReceipt = Receipt & { made?: number; sponsored?: boolean };
 
-/** A contract call that the wallet itself makes and pays for. */
+/** A contract call that the wallet itself signs. */
 export type WalletCall = {
-  contract: "login" | "poll" | "guestbook" | "account" | "drop";
+  contract: "login" | "poll" | "guestbook" | "account" | "drop" | "factory";
   fn: string;
   /** Everything after the wallet's own address, which always comes first. */
   args: (string | number)[];
