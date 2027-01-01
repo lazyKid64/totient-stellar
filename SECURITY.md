@@ -32,9 +32,23 @@ A login must pass every rule, or nothing is written. Each rule has its own error
 
 The [Attack Lab](contracts/lab) runs 15 forged tokens against the live contract, and anyone can run them from the site.
 
+## Private sign-in
+
+A separate contract, [`private-login`](contracts/private-login), takes a zero-knowledge proof of the Google token instead of the token. The [circuit](circuits/private-login) describes exactly what a proof shows.
+
+**What you have to trust, besides the list above**
+
+- **The circuit and the proof system.** A mistake in either could let someone forge a login. Nobody has audited the circuit, and the [verifier library](https://github.com/NethermindEth/rs-soroban-ultrahonk) was audited in an earlier version, without the zero-knowledge mode that we use. Nobody should use it for anything of value before an audit.
+- **The Ignition ceremony of 2020**, whose points the proofs use. It is safe if one of its 176 participants was honest. There is no setup of our own, so no secret of ours can forge a proof.
+- **The salt service, for privacy only.** It is part of our web server. It sees the token when you sign in, and its key can match private identities with account numbers. It cannot sign in as anyone, give one account two identities, or hand you a wrong number without your browser noticing.
+
+**What it does not hide:** that someone signed in at that time, with which of Google's keys, and everything that the same private identity does afterwards.
+
+**If the salt key is lost,** nobody can sign in privately again, and it can't be replaced in this contract. **If it leaks,** the private identities can be unmasked, but no login can be forged.
+
 ## Known limits
 
-- **Public account number.** A login transaction contains the Google token, so Google's account number (`sub`) is public. There is no email, name or photo in it. Users are pseudonymous, not anonymous. A zero-knowledge proof of the token would fix this.
+- **Public account number.** A login transaction contains the Google token, so Google's account number (`sub`) is public. There is no email, name or photo in it. Users are pseudonymous, not anonymous. The [private sign-in](#private-sign-in) hides it.
 - **One Google account is not one person.** Votes resist fakes only as far as Google accounts do.
 - **Lost Google account.** Only a linked wallet can then withdraw from a Totient Account, and links last 90 days.
 - **Pause.** One attester can pause the registry, which stops sign-ins and freezes the account contract until two attesters agree to unpause it.
@@ -47,6 +61,7 @@ Totient Account limits: 100 XLM per identity, 50 per session and 10,000 in total
 
 - Contract tests for every rule and every contract, with real RS256 tokens: `cargo test` in `contracts/`.
 - Wycheproof's RSA signature vectors for the RS256 library.
+- For the private sign-in, forged tokens against the circuit (`npx vitest run src/lib/zk` in `web/`) and damaged, stolen and reused proofs against the contract.
 - An end-to-end test of the real app and relayer on testnet: `tools/e2e.sh`.
 
 ## Reporting

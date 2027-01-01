@@ -81,12 +81,13 @@ npm run demo
 
 Open <http://localhost:3000> and press **Sign in with Google**. Keep port 3000: Google only accepts that address.
 
-The first run makes a new testnet account to pay the fees, fills it with free test XLM and saves its key in `web/.env.local`, which git ignores. There are no other settings. [`web/.env.example`](web/.env.example) lists the optional ones:
+The first run makes a new testnet account to pay the fees, fills it with free test XLM and saves its key in `web/.env.local`, which git ignores. Everything works without other settings, except private sign-in. [`web/.env.example`](web/.env.example) lists the optional ones:
 
 | Variable | What it is |
 | --- | --- |
 | `RELAYER_SECRET` | The testnet account that pays fees. `npm run demo` makes it. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Shared counters for the spending limits when several servers run. |
+| `SALT_SECRET` | Only for private sign-in. It must match the key in the private login contract, so a copy of this site needs its own contract. |
 | `RELAYER_DAILY_FEE`, `RELAYER_FLOOR` | Optional. The most the relayer spends in a day, and the balance at which it stops. |
 | `RPC_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional. Another RPC server or Google client ID. |
 
@@ -127,6 +128,7 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [19. Smart wallet](#19-smart-wallet) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs), [`factory`](contracts/factory/src/lib.rs) |
 | [20. Passkey as a second key](#20-passkey-as-a-second-key) | [/wallet](https://totient-stellar.vercel.app/wallet) | [`wallet`](contracts/wallet/src/lib.rs) |
 | [21. USDC crowd drops](#21-usdc-crowd-drops) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop.rs`](contracts/factory/src/drop.rs) |
+| [22. Private sign-in](#22-private-sign-in) | [/private](https://totient-stellar.vercel.app/private) | [circuit](circuits/private-login), [`private-login`](contracts/private-login/src/lib.rs) |
 
 ### 1. Google sign-in checked on chain
 
@@ -319,6 +321,22 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - `create_drop` takes the full amount from the sender's wallet at once. `claim_drop` pays one share per Google account, and `refund_drop` returns the rest to the sender after the end.
 - The contract takes any Stellar token. The app offers Circle's testnet USDC.
 
+### 22. Private sign-in
+
+**What it does.** Signs you in with Google without putting your Google account number on chain. The chain sees that Google signed someone in, and a private identity. One Google account still gets one identity, so one account still has one vote.
+
+**How it works.**
+- Your browser makes a zero-knowledge proof that it holds a token which Google signed for this app, this contract and this session key. The token itself never goes on chain.
+- The [`private-login`](contracts/private-login/src/lib.rs) contract checks the proof with Stellar's own BN254 functions, and checks Google's key in the same registry as the normal sign-in.
+- After that it works like the normal login contract: apps call the same `authorize`. The [private poll](https://totient-stellar.vercel.app/private) is the normal poll contract, unchanged, pointed at the private login.
+- A hash of your account number would hide nothing, because every site you sign in to with Google knows that number. So the identity also depends on a secret number that our server derives for your account. It proves to your browser that it used its published key, and the circuit checks that too, so not even we can give one account two identities.
+- The proof system (UltraHonk) needs no setup of ours, so there is no secret that could forge a proof.
+
+**Honest limits.**
+- It hides you from the chain, not from our server, which sees the token for a moment and could match private identities with account numbers. It can't sign in as you.
+- All actions of one private identity are linked to each other, and the time of a sign-in is public.
+- Nobody has audited the circuit or the zero-knowledge mode of the verifier. A mistake there could let someone forge a login, so it is a separate contract that nothing else trusts. [SECURITY.md](SECURITY.md#private-sign-in) has the details.
+
 ## Add it to your contract
 
 Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
@@ -412,6 +430,8 @@ The contracts have no upgrade function, so nobody can change their code.
 | drop | [`CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2`](https://stellar.expert/explorer/testnet/contract/CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2) | Pays a crowd from one link, one share per Google account |
 | factory | [`CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ`](https://stellar.expert/explorer/testnet/contract/CDRJQGZMJDBKXULXSIZ6EH4XNAGJNPDV5PORM2242UZSI4MGOL4W6IPJ) | Creates smart wallets and pays USDC crowd drops |
 | org | [`CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI`](https://stellar.expert/explorer/testnet/contract/CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI) | Company votes by private invite |
+| private login | [`CD7KHU7TRXV2HXNXYO2FEQAQAU7UKL3EXW6VWNNTO6SI67TRFVDFZQPY`](https://stellar.expert/explorer/testnet/contract/CD7KHU7TRXV2HXNXYO2FEQAQAU7UKL3EXW6VWNNTO6SI67TRFVDFZQPY) | Checks zero-knowledge proofs of Google tokens, holds private sessions |
+| private poll | [`CALQSB3ZBLIIXGCRNKNMJQ7RBAZVRPCXR7V7ZW5QU2FJQN5AVCYPA57A`](https://stellar.expert/explorer/testnet/contract/CALQSB3ZBLIIXGCRNKNMJQ7RBAZVRPCXR7V7ZW5QU2FJQN5AVCYPA57A) | The poll contract, for private sign-ins only |
 | lab | [`CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK`](https://stellar.expert/explorer/testnet/contract/CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK) | Runs forged tokens against the login rules |
 
 **Transactions to look at**
@@ -419,6 +439,7 @@ The contracts have no upgrade function, so nobody can change their code.
 - A real Google user with no wallet [claims a share of the demo crowd drop](https://stellar.expert/explorer/testnet/tx/97cb7ac707a0aa0f2c2baf02795de5cb1094462d23eff813ab2c5106c0df4132), 10 seconds after signing in.
 - A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
 - From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a crowd drop claim](https://stellar.expert/explorer/testnet/tx/92d495989ce6e49570c47c9a77769194f3b5be66b8ad077adf806232e8b0e369), [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958). For the smart wallet, where XLM stands in for USDC: [a drop claimed into a wallet](https://stellar.expert/explorer/testnet/tx/8071ac01b9c58b18449fbf949b3af3d1689f6c6a55939350bc34dacb3e5b6236), [the wallet created after it was paid](https://stellar.expert/explorer/testnet/tx/6cd2e3509f6f54b71943c840d7ff81ea2a603798f674acc422c248abbb63eefc), [a payment from it](https://stellar.expert/explorer/testnet/tx/02c21aa3dbe922f53e5a57fc9d0c54136aabc0b7875171d49037d9064deb0681).
+- From the same test, a [private sign-in](https://stellar.expert/explorer/testnet/tx/d94119e01bc7b6852d64af0d90174b4d895017d865143eb96c6e5bc8e23557ef), proved in a real browser. Its public data holds a proof and a private identity, and no account number.
 - On the live contracts, [600 testnet USDC locked in the demo USDC drop](https://stellar.expert/explorer/testnet/tx/a0ed6a7159b0de51d4d3d77ef5716e73e47dce9ad5bdeac95650dda833034929).
 
 <details>
@@ -444,6 +465,7 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
+| Private sign-in (the whole proof) | 123.3M | 0.007 |
 
 </details>
 
@@ -470,7 +492,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 
 - **The team holds all three attester keys.** Two of them could approve a fake Google key. Independent attesters are the next step.
 - **New Google keys wait only 10 minutes** on this testnet, so that a demo could start the same day. A real deployment should use hours. Someone has to run [`tools/attest.py`](tools/attest.py) when Google changes its keys.
-- **Your Google account number is public.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. Hiding it takes a zero-knowledge proof.
+- **The normal sign-in shows your Google account number.** It is inside the token, which is in the sign-in transaction. Your email, name and photo are not. [Private sign-in](#22-private-sign-in) hides the number, but only the private poll uses it so far.
 - **One Google account is not one person.** People can own several.
 - **Nobody outside the team has audited it.**
 - Nothing in the app is mocked. Only the automated tests use a stand-in for Google's signing key.
@@ -480,7 +502,7 @@ Based on the author's earlier Totient design; all Stellar code was written for t
 ## Roadmap
 
 - **Independent attesters**, so that no one team can approve a key, and a longer public delay.
-- **Hide the Google account number.** The browser would prove in zero knowledge that it holds a valid Google token, and the token would stay off chain. Contracts would keep calling `authorize` and would not change. This needs a careful design and an outside audit, so we are not shipping a rushed version.
+- **Private sign-in everywhere.** After an audit, accounts, gifts and drops could accept it too. The secret number should then come from several independent servers, so that no single one can unmask anybody.
 - **An outside audit** before any use on mainnet.
 
 ## Development
@@ -495,7 +517,8 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`contracts/`](contracts) | Eleven Soroban contracts, three libraries and their tests |
+| [`contracts/`](contracts) | Twelve Soroban contracts, three libraries and their tests |
+| [`circuits/`](circuits) | The zero-knowledge circuit of the private sign-in |
 | [`web/`](web) | The Next.js app, with the relayer in its API routes |
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |
 | [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
