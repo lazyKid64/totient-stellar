@@ -324,6 +324,7 @@ The contracts have no upgrade function, so nobody can change their code.
 
 **Transactions to look at**
 - A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
+- A real Google user with no wallet [votes in the poll](https://stellar.expert/explorer/testnet/tx/9abe1033552f80ee7fe22dc6473c34bcecee87efc1cae3e77f99f7f42b6de116). Their sign-in was checked by the login contract 20 seconds earlier, and the relayer paid both fees.
 - From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
 
 <details>
