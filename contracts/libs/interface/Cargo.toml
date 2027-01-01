@@ -1,0 +1,9 @@
+[package]
+name = "totient-interface"
+description = "Clients, types and signed-message encodings for contracts that use Totient"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+soroban-sdk = { workspace = true }

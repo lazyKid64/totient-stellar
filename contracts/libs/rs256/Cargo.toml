@@ -1,0 +1,11 @@
+[package]
+name = "rs256"
+description = "RS256 (RSASSA-PKCS1-v1_5, SHA-256) verification for 2048-bit keys, no_std, sized for Soroban"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1"
+sha2 = "0.10"

@@ -1,0 +1,12 @@
+[package]
+name = "jwt"
+description = "Strict parser and claim checks for Google ID tokens, no_std"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+hex = "0.4"
+rs256 = { workspace = true }
+serde_json = "1"
+sha2 = "0.10"
