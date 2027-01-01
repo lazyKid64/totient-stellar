@@ -28,6 +28,15 @@ const org: Feature[] = [
   },
 ];
 
+const drop: Feature[] = [
+  {
+    title: "Crowd drops",
+    what: "One public link pays a whole crowd. Each Google account gets one share, and the contract refuses a second claim.",
+    label: "Open a drop",
+    href: "/drop",
+  },
+];
+
 export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Sign in",
@@ -67,6 +76,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Use it",
     items: [
+      ...drop,
       ...account,
       ...org,
       {

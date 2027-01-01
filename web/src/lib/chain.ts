@@ -1,4 +1,5 @@
 import "server-only";
+import type { DropView } from "./drop";
 import { HEX32, STELLAR_ADDRESS } from "./formats";
 import { reasonOf } from "./errors";
 import { view } from "./rpc";
@@ -228,6 +229,35 @@ export async function giftsBy(sender: string): Promise<(GiftView & { link: strin
   if (!HEX32.test(sender) && !STELLAR_ADDRESS.test(sender)) throw new Error("bad sender");
   const list = await view<{ link: Uint8Array; gift: RawGift }[]>("account", "gifts_of", sender);
   return list.map((g) => ({ link: hex(g.link), ...giftView(g.gift) }));
+}
+
+/** One crowd drop, or null if there is none with this number. */
+export async function readDrop(id: number): Promise<DropView | null> {
+  const d = await view<{
+    title: string;
+    sender: string;
+    share: bigint;
+    people: number;
+    claimed: number;
+    ends: bigint;
+    returned: boolean;
+  } | null>("drop", "drop", requireId(id));
+  if (!d) return null;
+  const { title, sender, people, claimed, returned } = d;
+  const ends = Number(d.ends);
+  const open = claimed < people ? "open" : "empty";
+  const status = returned ? "returned" : seconds() >= ends ? "ended" : open;
+  return { id, title, sender, share: Number(d.share), people, claimed, ends, status };
+}
+
+/** The newest drops, newest first. */
+export async function readDrops(): Promise<DropView[]> {
+  const all = await Promise.all(newest(await view<number>("drop", "count"), 10).map(readDrop));
+  return all.filter((d) => d !== null);
+}
+
+export async function hasClaimedDrop(id: number, identity: string): Promise<boolean> {
+  return view<boolean>("drop", "has_claimed", requireId(id), requireHex(identity));
 }
 
 /** The Google identity linked to a wallet, if the link is current. */

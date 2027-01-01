@@ -94,6 +94,17 @@ const REASONS: Record<number, string> = {
   514: "no open gift for this link",
   515: "this gift link has expired",
   516: "only the sender can take a gift back",
+  701: "a drop's name is 1 to 60 bytes of plain text",
+  702: "each share must be 0.1 to 50 XLM",
+  703: "a drop is for 1 to 1,000 people",
+  704: "one drop can lock at most 1,000 XLM",
+  705: "a drop lasts 10 minutes to 30 days",
+  706: "no such drop",
+  707: "this drop has ended",
+  708: "every share is claimed",
+  709: "this Google account already has its share",
+  710: "this drop is still open",
+  711: "what was left already went back",
   601: "no such attack",
 };
 

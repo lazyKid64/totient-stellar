@@ -22,6 +22,7 @@ import {
   transferAccountAction,
   voteAction,
 } from "@/lib/encoding";
+import { claimDropAction } from "@/lib/drop";
 import { signAction } from "@/lib/guestbook";
 import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
 import { checkLogin } from "@/lib/txcheck";
@@ -189,6 +190,24 @@ describe("the web app on Stellar testnet", () => {
     expect(await balance(alice.identity)).toBe(14 * STROOPS);
     const { rows } = (await api(`account/history?id=${alice.identity}`)) as unknown as { rows: { kind: string }[] };
     expect(rows.map((r) => r.kind).sort()).toEqual(["deposit", "gift-made", "gift-made", "gift-returned", "paid", "send"]);
+  });
+
+  it("pays a crowd from one link, one share per Google account", async () => {
+    const before = await balance(bob.identity);
+    const made = await walletCall(wallet, "drop", "create", ["Meetup", 2 * STROOPS, 2, 3600]);
+    const id = made.made as number;
+    expect(id).toBe(1);
+    const claim = () => bob.signed(CONTRACTS.drop, claimDropAction(id));
+    await bob.act("drop", CONTRACTS.drop, claimDropAction(id), { id });
+    expect(await balance(bob.identity)).toBe((before as number) + 2 * STROOPS);
+    expect((await api("drop", { id, ...claim() })).error).toMatch(/already has its share/);
+    // Another browser with the same Google account is the same person.
+    const direct = new Visitor(bob.sub);
+    expect((await direct.signIn()).error).toBeUndefined();
+    expect((await api("drop", { id, ...direct.signed(CONTRACTS.drop, claimDropAction(id)) })).error).toMatch(/already has its share/);
+    expect(await api(`drop?id=${id}&who=${bob.identity}`)).toMatchObject({ got: true, drop: { claimed: 1, people: 2, status: "open" } });
+    const early = await api("wallet", { step: "build", contract: "drop", fn: "refund", args: [id], address: wallet.publicKey() });
+    expect(early.error).toMatch(/still open/);
   });
 
   it("runs a company vote by invite", async () => {

@@ -10,9 +10,12 @@ import { STELLAR_ADDRESS } from "./formats";
 export const WALLET_MISSING =
   "Stellar wallet not found. If Freighter (now called Varial) is installed, use a normal (not Incognito) window, make sure the extension is on, then reload this page.";
 
+/** What a wallet call answers with. `made` is the number of a new drop. */
+export type WalletReceipt = Receipt & { made?: number };
+
 /** A contract call that the wallet itself makes and pays for. */
 export type WalletCall = {
-  contract: "login" | "poll" | "guestbook" | "account";
+  contract: "login" | "poll" | "guestbook" | "account" | "drop";
   fn: string;
   /** Everything after the wallet's own address, which always comes first. */
   args: (string | number)[];
@@ -45,7 +48,7 @@ export async function connectWallet(): Promise<string> {
 
 /** Asks the connected wallet to sign a call, then sends it. Throws if the
  *  contract would refuse it or the person declines. */
-export async function callWithWallet(address: string, call: WalletCall): Promise<Receipt> {
+export async function callWithWallet(address: string, call: WalletCall): Promise<WalletReceipt> {
   const { xdr } = await send<{ xdr: string }>("/api/wallet", { step: "build", address, ...call }, "The transaction could not be prepared.");
   const signed = check(
     await (await api()).signTransaction(xdr, { networkPassphrase: PASSPHRASE, address }),
@@ -53,5 +56,5 @@ export async function callWithWallet(address: string, call: WalletCall): Promise
   );
   if (signed.signerAddress && signed.signerAddress !== address)
     throw new Error("Another account signed. Switch accounts in your wallet and try again.");
-  return send<Receipt>("/api/wallet", { step: "submit", xdr: signed.signedTxXdr }, "The transaction was not sent.");
+  return send<WalletReceipt>("/api/wallet", { step: "submit", xdr: signed.signedTxXdr }, "The transaction was not sent.");
 }

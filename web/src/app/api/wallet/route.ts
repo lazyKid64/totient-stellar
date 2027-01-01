@@ -12,13 +12,15 @@ import { Rejected } from "@/lib/signed";
 // the transaction and passes the signed one on: it holds no key.
 
 /** The functions a wallet may call, all with its address as first argument,
- *  except return_to_wallet, which reads the sender from the gift. */
+ *  except those that read the sender from the gift or the drop. */
 const ALLOWED: Record<string, string[]> = {
   login: ["link_wallet", "unlink"],
   poll: ["vote_with_wallet"],
   guestbook: ["sign_with_wallet"],
   account: ["deposit", "withdraw", "gift_from_wallet", "return_to_wallet"],
+  drop: ["create", "refund"],
 };
+const NO_ADDRESS = ["return_to_wallet", "refund"];
 /** Long enough for the person to read and approve it in the wallet. */
 const APPROVAL_SECONDS = 300;
 
@@ -28,7 +30,7 @@ function parseCall(b: Record<string, unknown>): { call: Call; address: string } 
   if (typeof contract !== "string" || !Object.hasOwn(ALLOWED, contract)) throw new Rejected("bad contract");
   if (typeof fn !== "string" || !ALLOWED[contract].includes(fn)) throw new Rejected("bad function");
   if (!Array.isArray(args) || args.some((a) => typeof a !== "string" && !Number.isSafeInteger(a))) throw new Rejected("bad arguments");
-  const all = fn === "return_to_wallet" ? args : [address, ...args];
+  const all = NO_ADDRESS.includes(fn) ? args : [address, ...args];
   return { call: { contract, fn, args: all } as Call, address };
 }
 
@@ -54,8 +56,8 @@ export async function POST(req: Request) {
   if ("res" in a) return a.res;
   try {
     if (a.body.step === "submit") {
-      const { hash, ledger, fee } = await submit(parseSignedXdr(a.body.xdr));
-      return NextResponse.json({ ok: true, hash, ledger, fee });
+      const { hash, ledger, fee, value } = await submit(parseSignedXdr(a.body.xdr));
+      return NextResponse.json({ ok: true, hash, ledger, fee, made: typeof value === "number" ? value : undefined });
     }
     if (a.body.step !== "build") return fail(400, "step must be build or submit");
     const { call, address } = parseCall(a.body);

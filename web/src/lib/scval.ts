@@ -112,6 +112,14 @@ const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
     gift: ["hex"],
     gifts_of: ["sender"],
   },
+  drop: {
+    create: ["address", "text", "i128", "u32", "u64"],
+    claim: ["u32", ...SIGNED],
+    refund: ["u32"],
+    drop: ["u32"],
+    has_claimed: ["u32", "hex"],
+    count: [],
+  },
   lab: { try_attack: ["u32"], report: [] },
 };
 

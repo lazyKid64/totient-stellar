@@ -6,7 +6,7 @@ import { type CheckedLogin, precheckLogin } from "@/lib/verify";
 
 /** Opens a session on chain from a Google token; the relayer pays. */
 export async function POST(req: Request) {
-  const a = await admitRequest(req, "login", 6);
+  const a = await admitRequest(req, "login", 30);
   if ("res" in a) return a.res;
   const { token, sessionPub, sessionExpiry } = a.body;
   if (typeof token !== "string" || typeof sessionPub !== "string" || typeof sessionExpiry !== "number") {

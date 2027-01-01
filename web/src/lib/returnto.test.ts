@@ -6,6 +6,7 @@ describe("safeReturn", () => {
     expect(safeReturn("/poll")).toBe("/poll");
     expect(safeReturn("/poll#poll-3")).toBe("/poll#poll-3");
     expect(safeReturn("/check?tx=abc123")).toBe("/check?tx=abc123");
+    expect(safeReturn("/drop#7")).toBe("/drop#7");
     expect(safeReturn("/guestbook")).toBe("/guestbook");
   });
   it("refuses anything that could leave the site or loop", () => {
