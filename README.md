@@ -65,7 +65,7 @@ Besides the [crowd drop](#crowd-drop-one-link-pays-a-whole-crowd), people can us
 | **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
 | **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer |
 | **Rules checked on chain** | 20 |
-| **What you can do with it** | Crowd drops, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
+| **What you can do with it** | Crowd drops, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
 
 ## How to run it
 
@@ -121,6 +121,8 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 | [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | [/trust](https://totient-stellar.vercel.app/trust), [/verify](https://totient-stellar.vercel.app/verify) | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
 | [15. Contract builder](#15-contract-builder) | [/build](https://totient-stellar.vercel.app/build) | [`presets.ts`](web/src/app/build/presets.ts) |
 | [16. Crowd drop](#16-crowd-drop) | [/drop](https://totient-stellar.vercel.app/drop) | [`drop`](contracts/drop/src/lib.rs) |
+| [17. Badges](#17-badges) | [/badge](https://totient-stellar.vercel.app/badge) | [`badge`](contracts/badge/src/lib.rs) |
+| [18. Sponsored fees for wallet users](#18-sponsored-fees-for-wallet-users) | any action signed in a wallet | [`relayer.ts`](web/src/lib/relayer.ts) |
 
 ### 1. Google sign-in checked on chain
 
@@ -265,6 +267,25 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 - Limits in this beta: 0.1 to 50 XLM each, up to 1,000 people and 1,000 XLM per drop, open for 10 minutes to 30 days.
 - Honest limit: someone with several Google accounts can claim once with each. That is harder than making wallets, but it is not proof of one person.
 
+### 17. Badges
+
+**What it does.** Gives each Google account one badge that can't be sold or moved. Any Stellar contract can check for it before an airdrop or a vote.
+
+**How it works.**
+- `mint` calls `authorize` with the action `badge:mint` and records the badge under the identity it returns. A second one is refused, from any browser.
+- The contract has no transfer, approve or burn function, so a badge stays where it was made.
+- Other contracts ask `badge_of(identity)`, or `is_holder(wallet)` for a wallet linked to a Google account.
+- Honest limit: a badge shows one Google account, not one person.
+
+### 18. Sponsored fees for wallet users
+
+**What it does.** People who sign with their own wallet, such as Freighter, don't pay network fees either.
+
+**How it works.**
+- The wallet signs its own transaction as usual. The relayer then wraps it in a Stellar fee bump, which pays the fee and can't change anything inside.
+- Before paying, the server checks that the transaction calls a Totient contract and simulates it, so a call that would fail costs nobody anything.
+- Each wallet gets up to 10 sponsored transactions an hour, within the relayer's daily budget. After that, the same signed transaction is sent with the wallet paying.
+
 ## Add it to your contract
 
 Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
@@ -352,6 +373,7 @@ The contracts have no upgrade function, so nobody can change their code.
 | login | [`CAONL6C2WL3EYHRMSHTET4R365BBRYQRO2SE2NV6C6V4I2EW7ALJFYIX`](https://stellar.expert/explorer/testnet/contract/CAONL6C2WL3EYHRMSHTET4R365BBRYQRO2SE2NV6C6V4I2EW7ALJFYIX) | Checks Google tokens, holds sessions and wallet links |
 | keys | [`CA67YHHK2JP3JOY7R5DZIDKIWL5BOCPDTU62L5PAW7WYQLFT3YNOVX3E`](https://stellar.expert/explorer/testnet/contract/CA67YHHK2JP3JOY7R5DZIDKIWL5BOCPDTU62L5PAW7WYQLFT3YNOVX3E) | The registry of Google's public keys |
 | poll | [`CD6W2M7B5FY24UDRA6JESYLP2AMRBS2R7ENUYVLF6REEMUC5GIJJK2AX`](https://stellar.expert/explorer/testnet/contract/CD6W2M7B5FY24UDRA6JESYLP2AMRBS2R7ENUYVLF6REEMUC5GIJJK2AX) | One vote per Google account |
+| badge | [`CAINHMQPRMTA76VC7R6YIFAX24WXLUSNEXLL447OFYM2LLJ7KPCN6IAG`](https://stellar.expert/explorer/testnet/contract/CAINHMQPRMTA76VC7R6YIFAX24WXLUSNEXLL447OFYM2LLJ7KPCN6IAG) | One badge per Google account, never transferable |
 | guestbook | [`CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD`](https://stellar.expert/explorer/testnet/contract/CBFWZHAXVKNZHY7TBEL575TYFVINO74GVP4VE7FPWWU4X25KDGI5HERD) | A small example of an app that uses Totient |
 | account | [`CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB`](https://stellar.expert/explorer/testnet/contract/CA2UPKHAAPMTIYITBO56XVX7TJEZUTCTRDI4EKSRBBBBUZ4MWGV75UXB) | Holds XLM for a Google identity, with payments and gift links |
 | drop | [`CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2`](https://stellar.expert/explorer/testnet/contract/CCS6KVZ7GY2FFAI7LNNMCPZG45K7PA4JHLOPSRZVB6SKFPODVVT7PBE2) | Pays a crowd from one link, one share per Google account |
@@ -380,6 +402,7 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Claim a gift | 4.4M | 0.001 |
 | Make a crowd drop (paid by the sender) | 0.9M | 0.084 |
 | Claim a share of a crowd drop | 4.3M | 0.016 – 0.031 |
+| Get a badge | 2.3M | 0.020 – 0.037 |
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
@@ -416,7 +439,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 
 ## What was made for this hackathon
 
-The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the eight contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
+The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the nine contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
 
 ## Roadmap
 
@@ -436,7 +459,7 @@ To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest
 
 | Folder | What is in it |
 | :--- | :--- |
-| [`contracts/`](contracts) | Eight Soroban contracts, three libraries and their tests |
+| [`contracts/`](contracts) | Nine Soroban contracts, three libraries and their tests |
 | [`web/`](web) | The Next.js app, with the relayer in its API routes |
 | [`tools/`](tools) | Deployment, key posting and the end-to-end test |
 | [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
