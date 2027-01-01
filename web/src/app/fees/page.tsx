@@ -8,7 +8,7 @@ export const metadata = { title: "Fees and limits · Totient" };
 // declared. First use of a storage entry costs more, so some have a range.
 const COSTS: [string, string, string][] = [
   ["Sign in: the whole Google token, RS256 included", "39.5 million", "0.025 – 0.050"],
-  ["Private sign-in: the whole zero-knowledge proof", "123.3 million", "0.007"],
+  ["Private sign-in: the whole zero-knowledge proof", "123.3 million", "0.007 – 0.182"],
   ["Vote in a poll", "2.5 million", "0.015 – 0.036"],
   ["Sign the guestbook", "2.4 million", "0.040 – 0.057"],
   ["Send XLM to a wallet", "3.5 million", "0.002"],

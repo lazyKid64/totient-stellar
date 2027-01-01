@@ -334,10 +334,21 @@ Every feature below is live on Stellar testnet at [totient-stellar.vercel.app](h
 
 **How it works.**
 - Your browser makes a zero-knowledge proof that it holds a token which Google signed for this app, this contract and this session key. The token itself never goes on chain.
-- The [`private-login`](contracts/private-login/src/lib.rs) contract checks the proof with Stellar's own BN254 functions, and checks Google's key in the same registry as the normal sign-in.
+- The [`private-login`](contracts/private-login/src/lib.rs) contract checks the proof with Stellar's own zero-knowledge functions (below), and checks Google's key in the same registry as the normal sign-in.
 - After that it works like the normal login contract: apps call the same `authorize`. The [private poll](https://totient-stellar.vercel.app/private) is the normal poll contract, unchanged, pointed at the private login.
 - A hash of your account number would hide nothing, because every site you sign in to with Google knows that number. So the identity also depends on a secret number that our server derives for your account. It proves to your browser that it used its published key, and the circuit checks that too, so not even we can give one account two identities.
 - The proof system (UltraHonk) needs no setup of ours, so there is no secret that could forge a proof.
+
+**Stellar's built-in functions do the heavy math.** The contract has no curve arithmetic of its own. Its [verifier library](https://github.com/NethermindEth/rs-soroban-ultrahonk) calls the network's functions instead:
+
+| Step | Stellar function | Since |
+| :--- | :--- | :--- |
+| Final check that the proof is valid | `bn254_multi_pairing_check` | Protocol 25 |
+| Checking and adding up the proof's curve points | `bn254_g1_is_on_curve`, `bn254_g1_msm` | Protocol 26 |
+| Arithmetic on the proof's numbers | `bn254_fr_add`, `bn254_fr_sub`, `bn254_fr_mul`, `bn254_fr_pow`, `bn254_fr_inv` | Protocol 26 |
+| Deriving the proof's challenges | `keccak256` | Before Protocol 25 |
+
+A whole private sign-in uses 123.3M CPU instructions, under a third of what one transaction may use. Stellar's Poseidon functions are not used on chain: the circuit hashes with Poseidon2 inside the proof, and the contract's own hashing is Keccak, which is only about 0.6% of the cost.
 
 **Honest limits.**
 - It hides you from the chain, not from our server, which sees the token for a moment and could match private identities with account numbers. It can't sign in as you.
@@ -472,7 +483,7 @@ Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 mil
 | Open a company vote | 2.6M | 0.063 |
 | Cast an invited vote | 3.6M | 0.025 |
 | Sign out | 1.7M | 0.001 |
-| Private sign-in (the whole proof) | 123.3M | 0.007 |
+| Private sign-in (the whole proof) | 123.3M | 0.007 – 0.182 |
 
 </details>
 
