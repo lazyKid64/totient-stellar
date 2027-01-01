@@ -1,0 +1,6 @@
+.next
+.next-e2e
+.next-local
+node_modules
+src/deployments
+src/lib/vectors.json

@@ -1,0 +1,123 @@
+// The arguments of every contract function the app calls, and how each one is
+// written as a Stellar contract value (ScVal).
+import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { CONTRACTS, type ContractName } from "./config";
+import { fromHex } from "./encoding";
+import type { NewBallot } from "./org";
+
+export type InviteArg = { index: number; key: string; proof: string; sig: string };
+export type Arg = string | number | NewBallot | InviteArg;
+export type Call = { contract: ContractName; fn: string; args: Arg[] };
+
+const bytes = (b: Uint8Array) => nativeToScVal(Buffer.from(b));
+const hex = (h: string) => bytes(fromHex(h));
+const address = (a: string) => Address.fromString(a).toScVal();
+const text = (s: string) => nativeToScVal(s, { type: "string" });
+const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
+const u64 = (n: number) => nativeToScVal(BigInt(n), { type: "u64" });
+
+/** A struct: a map from field names, which the host wants in sorted order. */
+function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
+  const keys = Object.keys(fields).sort();
+  return xdr.ScVal.scvMap(keys.map((k) => new xdr.ScMapEntry({ key: nativeToScVal(k, { type: "symbol" }), val: fields[k] })));
+}
+
+const TYPES = {
+  /** Bytes given as lowercase hex: keys, signatures, hashes. */
+  hex: (v: Arg) => hex(v as string),
+  /** Bytes given as plain text, such as a token. */
+  ascii: (v: Arg) => bytes(new TextEncoder().encode(v as string)),
+  text: (v: Arg) => text(v as string),
+  u32: (v: Arg) => u32(Number(v)),
+  u64: (v: Arg) => u64(Number(v)),
+  i128: (v: Arg) => nativeToScVal(BigInt(v as number), { type: "i128" }),
+  address: (v: Arg) => address(v as string),
+  /** Who made a gift: an account (hex identity) or a wallet (G... address). */
+  sender: (v: Arg) => {
+    const wallet = (v as string).startsWith("G");
+    const name = nativeToScVal(wallet ? "Wallet" : "Account", { type: "symbol" });
+    return xdr.ScVal.scvVec([name, wallet ? address(v as string) : hex(v as string)]);
+  },
+  ballot: (v: Arg) => {
+    const b = v as NewBallot;
+    return struct({
+      org: text(b.org),
+      question: text(b.question),
+      options: xdr.ScVal.scvVec(b.options.map(text)),
+      root: hex(b.root),
+      invites: u32(b.invites),
+      duration: u64(b.duration),
+    });
+  },
+  invite: (v: Arg) => {
+    const i = v as InviteArg;
+    const proof = i.proof.match(/.{64}/g) ?? [];
+    return struct({ index: u32(i.index), key: hex(i.key), proof: xdr.ScVal.scvVec(proof.map(hex)), sig: hex(i.sig) });
+  },
+} satisfies Record<string, (v: Arg) => xdr.ScVal>;
+
+type Type = keyof typeof TYPES;
+/** What a session signs with: its key, the sequence number and the signature. */
+const SIGNED: Type[] = ["hex", "u64", "hex"];
+
+/** Argument types by contract and function. */
+const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
+  login: {
+    login: ["ascii", "hex", "u64"],
+    logout: SIGNED,
+    link_wallet: ["address", "ascii", "hex", "u64"],
+    session: ["hex"],
+    profile: ["hex"],
+    link_of: ["hex"],
+    identity_of: ["address"],
+    logins: [],
+  },
+  keys: { info: [], lookup: ["text"], status: ["text"] },
+  poll: {
+    vote: ["u32", "u32", ...SIGNED],
+    vote_with_wallet: ["address", "u32", "u32"],
+    poll: ["u32"],
+    vote_of: ["u32", "hex"],
+    count: [],
+  },
+  guestbook: {
+    sign: ["text", ...SIGNED],
+    sign_with_wallet: ["address", "text"],
+    entry: ["hex"],
+    count: [],
+    list: ["u32"],
+  },
+  org: {
+    create: ["ballot", ...SIGNED],
+    vote: ["u32", "u32", "invite", ...SIGNED],
+    ballot: ["u32"],
+    vote_of: ["u32", "hex"],
+    invite_used: ["u32", "u32"],
+    count: [],
+  },
+  account: {
+    deposit: ["address", "hex", "i128"],
+    send: ["address", "i128", ...SIGNED],
+    transfer: ["hex", "i128", ...SIGNED],
+    withdraw: ["address", "address", "i128"],
+    balance: ["hex"],
+    session_spent: ["hex"],
+    stats: [],
+    limits: [],
+    gift_from_wallet: ["address", "hex", "i128", "u64"],
+    gift_from_account: ["hex", "i128", "u64", ...SIGNED],
+    claim_gift: ["hex", "hex", ...SIGNED],
+    return_to_wallet: ["hex"],
+    return_to_account: ["hex", ...SIGNED],
+    gift: ["hex"],
+    gifts_of: ["sender"],
+  },
+  lab: { try_attack: ["u32"], report: [] },
+};
+
+/** A call's contract address and encoded arguments. */
+export function encodeCall({ contract, fn, args }: Call): { id: string; args: xdr.ScVal[] } {
+  const types = FUNCTIONS[contract]?.[fn];
+  if (!types || types.length !== args.length) throw new Error(`no such call: ${contract}.${fn} with ${args.length} arguments`);
+  return { id: CONTRACTS[contract], args: args.map((a, i) => TYPES[types[i]](a)) };
+}
