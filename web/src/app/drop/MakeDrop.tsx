@@ -51,8 +51,8 @@ export default function MakeDrop() {
           Make a drop
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          Only you need a Stellar wallet, and only for this step. The XLM stays locked in the contract until people claim it. Shares nobody
-          claims go back to your wallet after the end.
+          Only you need a Stellar wallet, and only for this step. We pay the network fee. The XLM stays locked in the contract until people
+          claim it. Shares nobody claims go back to your wallet after the end.
         </p>
       </div>
       <div>

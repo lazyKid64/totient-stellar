@@ -1,5 +1,5 @@
 import "server-only";
-import { Account, Contract, rpc, scValToNative, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Contract, type FeeBumpTransaction, rpc, scValToNative, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { PASSPHRASE, RPC_URL } from "./config";
 import { refusalReason } from "./errors";
 import { type Call, encodeCall } from "./scval";
@@ -40,6 +40,12 @@ export async function view<T>(contract: Call["contract"], fn: string, ...args: C
   return scValToNative((await simulate({ contract, fn, args }, READER)).result!.retval) as T;
 }
 
+/** Runs a signed transaction without sending it. Throws Refused if it would fail. */
+export async function rehearse(tx: Transaction): Promise<void> {
+  const r = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(r.error));
+}
+
 /** A call the network has run and priced, but not recorded. */
 export type Prepared = { call: Call; source: string; simulation: Simulated; /** In stroops. */ fee: number };
 
@@ -64,7 +70,7 @@ export type Receipt = { hash: string; ledger: number; fee: number };
 
 /** Sends a signed transaction and waits for its ledger, which takes about 5
  *  seconds. Throws if it is not accepted or fails there. */
-export async function submit(tx: Transaction): Promise<Receipt & { value: unknown }> {
+export async function submit(tx: Transaction | FeeBumpTransaction): Promise<Receipt & { value: unknown }> {
   const sent = await server.sendTransaction(tx);
   if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
     throw new Refused(
