@@ -13,6 +13,7 @@ use soroban_sdk::{
 };
 use std::sync::OnceLock;
 use totient_account::TotientAccountClient;
+use totient_drop::TotientDropClient;
 use totient_guestbook::TotientGuestbookClient;
 use totient_keys::TotientKeysClient;
 use totient_login::TotientLoginClient;
@@ -74,6 +75,7 @@ pub struct World {
     pub guestbook: TotientGuestbookClient<'static>,
     pub org: TotientOrgClient<'static>,
     pub account: TotientAccountClient<'static>,
+    pub drop: TotientDropClient<'static>,
     pub xlm: TokenClient<'static>,
     pub mint: StellarAssetClient<'static>,
 }
@@ -103,6 +105,7 @@ impl World {
         let org = env.register(totient_org::TotientOrg, (&login,));
         let asset = env.register_stellar_asset_contract_v2(admin.clone()).address();
         let account = env.register(totient_account::TotientAccount, (&login, &keys, &asset));
+        let drop = env.register(totient_drop::TotientDrop, (&login, &account, &asset));
         World {
             keys: TotientKeysClient::new(&env, &keys),
             login: TotientLoginClient::new(&env, &login),
@@ -110,6 +113,7 @@ impl World {
             guestbook: TotientGuestbookClient::new(&env, &guestbook),
             org: TotientOrgClient::new(&env, &org),
             account: TotientAccountClient::new(&env, &account),
+            drop: TotientDropClient::new(&env, &drop),
             xlm: TokenClient::new(&env, &asset),
             mint: StellarAssetClient::new(&env, &asset),
             env,
