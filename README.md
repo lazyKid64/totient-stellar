@@ -19,6 +19,7 @@
   <a href="https://totient-stellar.vercel.app"><strong>Open the app</strong></a> ·
   <a href="https://totient-stellar.vercel.app/drop"><strong>Crowd drop</strong></a> ·
   <a href="https://totient-stellar.vercel.app/wallet"><strong>Smart wallet</strong></a> ·
+  <a href="https://totient-stellar.vercel.app/private"><strong>Private sign-in</strong></a> ·
   <a href="JUDGE.md"><strong>3-minute tour</strong></a> ·
   <a href="#how-to-run-it"><strong>Run it</strong></a> ·
   <a href="#feature-guide">Feature guide</a> ·
@@ -61,12 +62,12 @@ Besides the [crowd drop](#crowd-drop-one-link-pays-a-whole-crowd), people can us
 | | |
 | :--- | :--- |
 | **Network** | Stellar testnet |
-| **What the user needs** | A Google account (`openid` scope only) |
+| **What the user needs** | A Google account (`openid` scope only). A passkey is optional. |
 | **Sign-in** | 39.5M CPU instructions, about a tenth of a transaction's limit, once per session |
 | **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
-| **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer |
+| **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer, also for people who sign with their own wallet |
 | **Rules checked on chain** | 20 |
-| **What you can do with it** | Crowd drops in XLM or USDC, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
+| **What you can do with it** | Crowd drops in XLM or USDC, a smart wallet with a passkey, badges, polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link, private sign-in with a zero-knowledge proof, and a cash-out demo with Stellar's test anchor |
 
 ## How to run it
 
@@ -100,6 +101,10 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 4. **Send a gift** at [/account](https://totient-stellar.vercel.app/account): a link that anyone with a Google account can claim. Fund the account first with a testnet wallet such as [Freighter](https://www.freighter.app).
 5. **Run an attack** at [/lab](https://totient-stellar.vercel.app/lab): 15 forged tokens, each refused by a different rule.
 6. **Check a login yourself** at [/check](https://totient-stellar.vercel.app/check). Your browser verifies the public transaction with the keys Google publishes.
+7. **Open your smart wallet** at [/wallet](https://totient-stellar.vercel.app/wallet): your own `C...` address for USDC and XLM. Add a passkey there as a second key.
+8. **Get your badge** at [/badge](https://totient-stellar.vercel.app/badge), then ask for a second one.
+9. **Sign in privately** at [/private](https://totient-stellar.vercel.app/private) and vote. Your browser makes the proof, which takes a few seconds on a computer.
+10. **Cash out** at [/cashout](https://totient-stellar.vercel.app/cashout) with Stellar's test anchor. No real money moves, so don't type real bank details.
 
 ## Feature guide
 
@@ -496,6 +501,8 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 | **Malicious relayer** | Change a vote or spend a signature in another contract | The signature covers the exact action, number and calling contract (**rule 18**). A relayer can withhold service, never forge or redirect. |
 | **Cross-network replay** | Reuse a token or signature on another network or contract | The network and contracts are inside everything that is hashed or signed (**rules 14 and 18**). |
 | **Injected script** | Steal the session key or link its own wallet | The key is non-extractable and lasts at most 1 h, and a wallet link needs a fresh Google sign-in for that wallet. |
+| **Google login thief** | Empty a smart wallet | If the owner added a passkey, every payment needs it too. Removing it with the Google login alone takes three public days, and the passkey can cancel that. |
+| **Proof thief** | Copy or replay a private sign-in's proof | The proof names one session key and one contract, and that key can open a session only once. |
 | **One rogue attester** | Slip in a fake Google key | It takes 2 of 3, a public delay with a veto, and 48 h notice to change attesters. Today the team holds all three keys; see below. |
 
 </details>
