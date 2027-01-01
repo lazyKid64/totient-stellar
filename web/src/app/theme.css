@@ -1473,3 +1473,10 @@
 .cp-stats dd {
   font-family: var(--sans);
 }
+
+/* The wallet picker draws itself; its scrollbar would be white on black. */
+.stellar-wallets-kit > section {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  overflow-y: auto !important;
+}
