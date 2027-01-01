@@ -15,7 +15,7 @@ import { STROOPS } from "@/lib/xlm";
 // and otherwise the wallet pays, as the transaction it signed already says.
 
 /** The functions a wallet may call, all with its address as first argument,
- *  except those that read the sender from the gift or the drop. */
+ *  except those that read the sender from the gift, drop or payout. */
 const ALLOWED: Record<string, string[]> = {
   login: ["link_wallet", "unlink"],
   poll: ["vote_with_wallet"],
@@ -23,6 +23,7 @@ const ALLOWED: Record<string, string[]> = {
   account: ["deposit", "withdraw", "gift_from_wallet", "return_to_wallet"],
   drop: ["create", "refund"],
   factory: ["create_drop", "refund_drop"],
+  payout: ["create", "refund"],
 };
 const NO_ADDRESS = ["return_to_wallet", "refund", "refund_drop"];
 /** The dearest transaction the relayer pays for here: the sender sets its fee. */

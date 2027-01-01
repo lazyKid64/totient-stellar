@@ -61,15 +61,30 @@ identities = [
 who = identities[0]["identity"]
 claim = fields("totient/account/claim", NETWORK, DEPLOYED["account"], pub.hex(), who)
 invite_pubs = [key(sha(b"invite %d" % i))[1] for i in range(5)]
-levels = [[sha(b"\0" + p) for p in invite_pubs] + [bytes(32)] * 3]
-while len(levels[-1]) > 1:
-    below = levels[-1]
-    levels.append([sha(b"\1" + below[i] + below[i + 1]) for i in range(0, len(below), 2)])
+
+
+def tree(leaves: list[bytes]) -> dict:
+    """The root over five leaves and the proof of each."""
+    levels = [leaves + [bytes(32)] * 3]
+    while len(levels[-1]) > 1:
+        below = levels[-1]
+        levels.append([sha(b"\1" + below[i] + below[i + 1]) for i in range(0, len(below), 2)])
+    proofs = [b"".join(level[(i >> d) ^ 1] for d, level in enumerate(levels[:-1])).hex() for i in range(5)]
+    return {"root": levels[-1][0].hex(), "proofs": proofs}
+
+
 org = {
     "pubs": [p.hex() for p in invite_pubs],
-    "root": levels[-1][0].hex(),
-    "proofs": [b"".join(level[(i >> d) ^ 1] for d, level in enumerate(levels[:-1])).hex() for i in range(5)],
+    **tree([sha(b"\0" + p) for p in invite_pubs]),
     "invite": fields("totient/org/invite", NETWORK, DEPLOYED["org"], "1", "1", who).hex(),
+}
+
+# A list payout of the same five keys, each with its own amount.
+amounts = [100_000, 12_500_000, 1, 2**33 + 7, 10_000_000_000]
+payout = {
+    "amounts": amounts,
+    **tree([sha(b"\0" + p + a.to_bytes(16, "big")) for p, a in zip(invite_pubs, amounts)]),
+    "slip": fields("totient/payout/slip", NETWORK, DEPLOYED["payout"], "3", "1", who).hex(),
 }
 
 out = {
@@ -81,5 +96,6 @@ out = {
     "identities": identities,
     "claim": claim.hex(),
     "org": org,
+    "payout": payout,
 }
 (ROOT / "web/src/lib/vectors.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")

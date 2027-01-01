@@ -5,13 +5,13 @@ import { type Receipt, send } from "./api";
 import { PASSPHRASE } from "./config";
 import { STELLAR_ADDRESS } from "./formats";
 
-/** What a wallet call answers with. `made` is the number of a new drop, and
- *  `sponsored` says that the relayer paid the fee. */
+/** What a wallet call answers with. `made` is the number of a new drop or
+ *  payout, and `sponsored` says that the relayer paid the fee. */
 export type WalletReceipt = Receipt & { made?: number; sponsored?: boolean };
 
 /** A contract call that the wallet itself signs. */
 export type WalletCall = {
-  contract: "login" | "poll" | "guestbook" | "account" | "drop" | "factory";
+  contract: "login" | "poll" | "guestbook" | "account" | "drop" | "factory" | "payout";
   fn: string;
   /** Everything after the wallet's own address, which always comes first. */
   args: (string | number)[];

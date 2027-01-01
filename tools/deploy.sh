@@ -64,6 +64,7 @@ WALLET_CODE=$(stellar contract upload --wasm "$WASM/totient_wallet.wasm" --sourc
 stellar contract extend --wasm "$WASM/totient_wallet.wasm" --source-account totient-deployer --durability persistent --ledgers-to-extend "$CODE_LEDGERS" >&2
 FACTORY=$(deploy factory --login "$LOGIN" --wallet_code "$WALLET_CODE")
 ORG=$(deploy org --login "$LOGIN")
+PAYOUT=$(deploy payout --login "$LOGIN" --factory "$FACTORY")
 
 mkdir -p "$(dirname "$OUT")"
 cat >"$OUT" <<JSON
@@ -83,6 +84,7 @@ cat >"$OUT" <<JSON
     "drop": "$DROP",
     "factory": "$FACTORY",
     "org": "$ORG",
+    "payout": "$PAYOUT",
     "lab": "$LAB",
     "xlm": "$XLM",
     "usdc": "$USDC"

@@ -4,6 +4,7 @@ import type { DropRef, DropView } from "./drop";
 import { HEX32, STELLAR_ADDRESS } from "./formats";
 import { reasonOf } from "./errors";
 import { contractExists, server, view, viewAt } from "./rpc";
+import type { PayoutView } from "./payout";
 import type { Coin } from "./xlm";
 
 // Every read the app makes from the contracts, as the pages want to see it.
@@ -323,6 +324,41 @@ export async function readDrops(): Promise<DropView[]> {
 export async function hasClaimedDrop({ coin, id }: DropRef, identity: string): Promise<boolean> {
   return view<boolean>(DROP_CONTRACT[coin], "has_claimed", requireId(id), requireHex(identity));
 }
+
+/** One list payout, or null if there is none with this number, or it is in a
+ *  token the app does not know. */
+export async function readPayout(id: number): Promise<PayoutView | null> {
+  const p = await view<{
+    title: string;
+    sender: string;
+    token: string;
+    root: Uint8Array;
+    people: number;
+    claimed: number;
+    total: bigint;
+    paid: bigint;
+    ends: bigint;
+    returned: boolean;
+  } | null>("payout", "payout", requireId(id));
+  const coin = p?.token === CONTRACTS.usdc ? "USDC" : p?.token === CONTRACTS.xlm ? "XLM" : null;
+  if (!p || !coin) return null;
+  const { title, sender, people, claimed, returned } = p;
+  const ends = Number(p.ends);
+  const status = returned ? "returned" : seconds() >= ends ? "ended" : "open";
+  return { id, coin, title, sender, root: hex(p.root), people, claimed, total: Number(p.total), paid: Number(p.paid), ends, status };
+}
+
+/** The wallet that each row of a payout was paid to, or null. */
+export async function payoutWallets({ id, people }: PayoutView): Promise<(string | null)[]> {
+  const PAGE = 50; // the contract's own
+  const pages = Array.from({ length: Math.ceil(people / PAGE) }, (_, i) =>
+    view<(string | null)[]>("payout", "wallets", requireId(id), i * PAGE),
+  );
+  return (await Promise.all(pages)).flat();
+}
+
+/** The row of a payout that identity used, or null. */
+export const payoutRowOf = (id: number, identity: string) => view<number | null>("payout", "row_of", requireId(id), requireHex(identity));
 
 /** The Google identity linked to a wallet, if the link is current. */
 export async function identityOfAddress(address: string): Promise<string | null> {

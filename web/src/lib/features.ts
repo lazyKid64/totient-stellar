@@ -42,6 +42,12 @@ const drop: Feature[] = [
     href: "/drop",
   },
   {
+    title: "List payouts",
+    what: "Bring a Stellar Disbursement Platform file. Each person gets a private link and their own amount, and you get a file back that SDP can pay.",
+    label: "Pay a list",
+    href: "/payout",
+  },
+  {
     title: "Smart wallet",
     what: "A real Stellar address that your Google account controls. It holds and sends USDC and XLM with no fee.",
     label: "Open your wallet",

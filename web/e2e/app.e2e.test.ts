@@ -29,6 +29,18 @@ import { type Assertion, walletAction, type WalletOp, walletPayload } from "@/li
 import { claimDropAction } from "@/lib/drop";
 import { signAction } from "@/lib/guestbook";
 import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
+import {
+  claimSlipAction,
+  linksCsv,
+  makeSlips,
+  parseLinked,
+  parseList,
+  parseSlip,
+  sdpCsv,
+  slipFragment,
+  slipMessage,
+  totalOf,
+} from "@/lib/payout";
 import { checkLogin } from "@/lib/txcheck";
 import { STROOPS } from "@/lib/xlm";
 import { check, type Salt } from "@/lib/zk/account";
@@ -274,6 +286,39 @@ describe("the web app on Stellar testnet", () => {
     await act({ kind: "recover" });
     expect((await mine()).recovery).toBeGreaterThan(Date.now() / 1000 + 2 * 86400);
     expect((await api("smart", { sessionPub: bob.pub, finish: true })).error).toMatch(/three-day wait/);
+  });
+
+  it("pays an SDP list, each person their own amount, and writes the file for SDP", async () => {
+    const list = parseList("email,id,amount,verification\nana@example.com,a,1.5,1990-01-01\nbob@example.com,b,2.25,1990-01-01\n");
+    const { root, slips } = makeSlips(list.rows);
+    const args = [CONTRACTS.usdc, "Stipends", root, 2, totalOf(list.rows), 3600];
+    const made = await walletCall(wallet, "payout", "create", args);
+    expect(made.error).toBeUndefined();
+    const id = made.made as number;
+    const links = slips.map((s) => `${WEB}/payout#${slipFragment({ payout: id, ...s })}`);
+    const linked = parseLinked(linksCsv({ ...list, payout: id, links }))!;
+
+    /** What the page sends for the person who opened link i. */
+    const claim = (who: Visitor, i: number) => {
+      const { index, amount, proof, sk } = parseSlip(new URL(linked.links[i]).hash)!;
+      const key = fromHex(sk);
+      const slipSig = toHex(ed25519.sign(slipMessage(NETWORK_ID, CONTRACTS.payout, id, index, who.identity), key));
+      return { id, index, amount, proof, key: toHex(ed25519.getPublicKey(key)), slipSig };
+    };
+    const funds = async () => ((await api(`smart?id=${bob.identity}`)) as unknown as { wallet: WalletView }).wallet;
+    const before = await funds();
+    const signed = () => bob.signed(CONTRACTS.payout, claimSlipAction(id, 1));
+    expect((await api("payout", { ...claim(bob, 1), amount: 9 * STROOPS, ...signed() })).error).toMatch(/not on this payout's list/);
+    expect((await api("payout", { ...claim(alice, 1), ...signed() })).error).toMatch(/did not sign for this account/);
+    await bob.act("payout", CONTRACTS.payout, claimSlipAction(id, 1), claim(bob, 1));
+    expect((await funds()).balances.USDC - before.balances.USDC).toBe(2.25 * STROOPS);
+    expect((await api("payout", { ...claim(bob, 1), ...signed() })).error).toMatch(/link was already used/);
+    const other = { ...claim(bob, 0), ...bob.signed(CONTRACTS.payout, claimSlipAction(id, 0)) };
+    expect((await api("payout", other)).error).toMatch(/already used another link/);
+
+    const { payout, wallets } = (await api(`payout?id=${id}`)) as unknown as { payout: object; wallets: (string | null)[] };
+    expect(payout).toMatchObject({ claimed: 1, people: 2, paid: 2.25 * STROOPS, status: "open" });
+    expect(sdpCsv(linked, wallets)).toBe(`email,id,amount,walletAddress\nbob@example.com,b,2.25,${before.address}\n`);
   });
 
   it("gives each Google account one badge", async () => {

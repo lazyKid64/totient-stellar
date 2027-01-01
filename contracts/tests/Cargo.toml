@@ -28,4 +28,5 @@ p256 = "0.13"
 totient-factory = { path = "../factory" }
 totient-wallet = { path = "../wallet" }
 totient-lab = { path = "../lab" }
+totient-payout = { path = "../payout" }
 totient-private-login = { path = "../private-login" }

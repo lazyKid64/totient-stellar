@@ -2207,6 +2207,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "totient-payout"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "totient-interface",
+]
+
+[[package]]
 name = "totient-poll"
 version = "0.1.0"
 dependencies = [
@@ -2244,6 +2252,7 @@ dependencies = [
  "totient-lab",
  "totient-login",
  "totient-org",
+ "totient-payout",
  "totient-poll",
  "totient-private-login",
  "totient-wallet",

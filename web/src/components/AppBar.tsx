@@ -187,6 +187,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
     ...(session ? [["/app", "My Session"] as [string, string]] : []),
     ["/account", "Account"],
     ["/drop", "Crowd Drop"],
+    ["/payout", "List Payout"],
     ["/wallet", "Smart Wallet"],
     ["/badge", "Badge"],
     ["/private", "Private Sign-in"],

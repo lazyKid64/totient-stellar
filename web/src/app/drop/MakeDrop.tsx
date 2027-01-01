@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import TextField, { FIELD } from "@/app/account/TextField";
 import Button from "@/components/ui/button";
@@ -60,6 +61,9 @@ export default function MakeDrop() {
         <p className="muted" style={{ margin: 0 }}>
           Only you need a Stellar wallet, and only for this step. We pay the network fee. The money stays locked in the contract until
           people claim it. Shares nobody claims go back to your wallet after the end.
+        </p>
+        <p style={{ margin: "10px 0 0" }}>
+          Does everyone get a different amount? <Link href="/payout">Pay a list instead</Link>, from a Stellar Disbursement Platform file.
         </p>
       </div>
       <div>

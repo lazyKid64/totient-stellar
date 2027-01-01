@@ -3,7 +3,7 @@
 // same-site paths are accepted, so a crafted link cannot send anyone away.
 const KEY = "totient.returnTo";
 const ALLOWED =
-  /^\/(poll|guestbook|verify|check|build|trust|fees|features|account|claim|org|drop|badge|wallet|cashout)(?:[/?#][\w\-./?#=&%]*)?$/;
+  /^\/(poll|guestbook|verify|check|build|trust|fees|features|account|claim|org|drop|payout|badge|wallet|cashout)(?:[/?#][\w\-./?#=&%]*)?$/;
 
 /** The path if it is a safe place to return to, else null. */
 export function safeReturn(path: string | null | undefined): string | null {

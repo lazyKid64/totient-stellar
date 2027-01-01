@@ -84,6 +84,16 @@ export const FEATURES_ITEMS: DrawerItem[] = [
     ),
   },
   {
+    title: "List payouts",
+    desc: "An SDP file in, a private link per person out",
+    href: "/payout",
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <path d="M4 6h9M4 12h9M4 18h6M17 8v11M14 16l3 3 3-3" />
+      </Icon>
+    ),
+  },
+  {
     title: "Smart wallet",
     desc: "USDC and XLM, guarded by your face or finger",
     href: "/wallet",

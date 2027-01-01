@@ -3,7 +3,8 @@
 // chain; the private key travels in the invite link, after the #.
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { b64url, concat, field, fromHex, toHex } from "./encoding";
+import { b64url, concat, field, fromHex, toHex, unb64url } from "./encoding";
+import { inTree, leafOf, treeOf } from "./merkle";
 
 export const MIN_INVITES = 2;
 export const MAX_INVITES = 1024;
@@ -82,52 +83,18 @@ export function inviteMessage(chain: string, contract: string, ballot: number, i
   return fields(["totient/org/invite", chain, contract, ballot, index, identity]);
 }
 
-const leaf = (pub: Uint8Array) => sha256(concat([new Uint8Array([0]), pub]));
-const node = (l: Uint8Array, r: Uint8Array) => sha256(concat([new Uint8Array([1]), l, r]));
-
 /** The Merkle root of pubs and the proof (hex siblings, leaf first) of each. */
-export function merkle(pubs: Uint8Array[]): { root: string; proofs: string[] } {
-  let width = 1;
-  while (width < pubs.length) width *= 2;
-  const levels = [Array.from({ length: width }, (_, i) => (i < pubs.length ? leaf(pubs[i]) : new Uint8Array(32)))];
-  while (levels[levels.length - 1].length > 1) {
-    const l = levels[levels.length - 1];
-    levels.push(Array.from({ length: l.length / 2 }, (_, i) => node(l[2 * i], l[2 * i + 1])));
-  }
-  const proofs = pubs.map((_, i) =>
-    levels
-      .slice(0, -1)
-      .map((l, d) => toHex(l[(i >> d) ^ 1]))
-      .join(""),
-  );
-  return { root: toHex(levels[levels.length - 1][0]), proofs };
-}
+export const merkle = (pubs: Uint8Array[]) => treeOf(pubs.map((p) => leafOf(p)));
 
 /** Whether pub is invite number index under root (the contract's rule). */
-export function invited(root: string, invites: number, index: number, pub: Uint8Array, proof: string): boolean {
-  if (!Number.isSafeInteger(index) || index < 0 || index >= invites) return false;
-  let h = leaf(pub);
-  let i = index;
-  let at = 0;
-  for (let width = 1; width < invites; width *= 2) {
-    const sib = proof.slice(at, at + 64);
-    if (sib.length !== 64) return false;
-    h = i % 2 === 0 ? node(h, fromHex(sib)) : node(fromHex(sib), h);
-    i = Math.floor(i / 2);
-    at += 64;
-  }
-  return at === proof.length && toHex(h) === root;
-}
+export const invited = (root: string, invites: number, index: number, pub: Uint8Array, proof: string) =>
+  inTree(root, invites, index, leafOf(pub), proof);
 
 /** Makes n invite keys. */
 export function makeInvites(n: number): { root: string; keys: { sk: string; proof: string }[] } {
   const sks = Array.from({ length: n }, () => ed25519.utils.randomSecretKey());
   const { root, proofs } = merkle(sks.map((sk) => ed25519.getPublicKey(sk)));
   return { root, keys: sks.map((sk, i) => ({ sk: toHex(sk), proof: proofs[i] })) };
-}
-
-function unb64url(s: string): Uint8Array {
-  return Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 }
 
 /** The part of an invite link after the #. */

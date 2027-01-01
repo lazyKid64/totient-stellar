@@ -6,7 +6,8 @@ import { fromHex } from "./encoding";
 import type { NewBallot } from "./org";
 
 export type InviteArg = { index: number; key: string; proof: string; sig: string };
-export type Arg = string | number | NewBallot | InviteArg;
+export type SlipArg = InviteArg & { amount: number };
+export type Arg = string | number | NewBallot | InviteArg | SlipArg;
 export type Call = { contract: ContractName; fn: string; args: Arg[] };
 
 const bytes = (b: Uint8Array) => nativeToScVal(Buffer.from(b));
@@ -14,6 +15,7 @@ const hex = (h: string) => bytes(fromHex(h));
 const address = (a: string) => Address.fromString(a).toScVal();
 const text = (s: string) => nativeToScVal(s, { type: "string" });
 const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
+const i128 = (n: number) => nativeToScVal(BigInt(n), { type: "i128" });
 const u64 = (n: number) => nativeToScVal(BigInt(n), { type: "u64" });
 
 /** A struct: a map from field names, which the host wants in sorted order. */
@@ -21,6 +23,13 @@ function struct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
   const keys = Object.keys(fields).sort();
   return xdr.ScVal.scvMap(keys.map((k) => new xdr.ScMapEntry({ key: nativeToScVal(k, { type: "symbol" }), val: fields[k] })));
 }
+
+const invite = (i: InviteArg) => ({
+  index: u32(i.index),
+  key: hex(i.key),
+  proof: xdr.ScVal.scvVec((i.proof.match(/.{64}/g) ?? []).map(hex)),
+  sig: hex(i.sig),
+});
 
 const TYPES = {
   /** Bytes given as lowercase hex: keys, signatures, hashes. */
@@ -30,7 +39,7 @@ const TYPES = {
   text: (v: Arg) => text(v as string),
   u32: (v: Arg) => u32(Number(v)),
   u64: (v: Arg) => u64(Number(v)),
-  i128: (v: Arg) => nativeToScVal(BigInt(v as number), { type: "i128" }),
+  i128: (v: Arg) => i128(v as number),
   address: (v: Arg) => address(v as string),
   /** Who made a gift: an account (hex identity) or a wallet (G... address). */
   sender: (v: Arg) => {
@@ -49,11 +58,9 @@ const TYPES = {
       duration: u64(b.duration),
     });
   },
-  invite: (v: Arg) => {
-    const i = v as InviteArg;
-    const proof = i.proof.match(/.{64}/g) ?? [];
-    return struct({ index: u32(i.index), key: hex(i.key), proof: xdr.ScVal.scvVec(proof.map(hex)), sig: hex(i.sig) });
-  },
+  invite: (v: Arg) => struct(invite(v as InviteArg)),
+  /** A row of a list payout: an invite with an amount. */
+  slip: (v: Arg) => struct({ ...invite(v as SlipArg), amount: i128((v as SlipArg).amount) }),
 } satisfies Record<string, (v: Arg) => xdr.ScVal>;
 
 type Type = keyof typeof TYPES;
@@ -139,6 +146,15 @@ const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
     drops: [],
     wallet_of: ["hex"],
     make_wallet: ["hex"],
+  },
+  payout: {
+    create: ["address", "address", "text", "hex", "u32", "i128", "u64"],
+    claim: ["u32", "slip", ...SIGNED],
+    refund: ["u32"],
+    payout: ["u32"],
+    row_of: ["u32", "hex"],
+    wallets: ["u32", "u32"],
+    count: [],
   },
   xlm: { balance: ["address"] },
   usdc: { balance: ["address"] },
