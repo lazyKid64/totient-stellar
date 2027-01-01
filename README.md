@@ -1,17 +1,51 @@
-# Totient on Stellar
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/totient-banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="logo/totient-banner-light.svg" />
+    <img alt="Totient: Google sign-in verified on Stellar" src="logo/totient-banner-dark.svg" width="760" />
+  </picture>
+</p>
 
-**Sign in with Google. Use Stellar apps. No wallet, no seed phrase.**
+<p align="center">
+  <strong>Sign in with Google. Use Stellar apps. No wallet, no seed phrase.</strong><br />
+  Totient checks Google's RS256 signature inside a Stellar smart contract, so any contract can trust which Google account is acting.<br />
+  <strong>Live on Stellar testnet.</strong>
+</p>
 
-Totient checks Google's signature inside a Stellar smart contract. One sign-in opens a session of up to an hour, and after that any contract can ask "who signed this?" and get back the same Google account every time. No server decides who you are.
+<p align="center">
+  <a href="#how-to-run-it"><strong>Run it</strong></a> ·
+  <a href="#feature-guide">Feature guide</a> ·
+  <a href="#live-on-stellar-testnet">Contracts</a> ·
+  <a href="docs/INTEGRATE.md">Integrate</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
-> **Status:** an unaudited beta on Stellar testnet, built for Stellar Hacks: Full Orbit. Nothing here holds real money.
+<p align="center">
+  <img alt="Live on Stellar testnet" src="https://img.shields.io/badge/Stellar-testnet_live-050505?style=flat-square&labelColor=141418&color=6fd3a0" />
+  <img alt="Sign-in uses 39.5M CPU instructions" src="https://img.shields.io/badge/sign--in-39.5M_instructions-050505?style=flat-square&labelColor=141418&color=f2f2f2" />
+  <img alt="Attack Lab: 15 of 15 refused" src="https://img.shields.io/badge/attack_lab-15%2F15_refused-050505?style=flat-square&labelColor=141418&color=6fd3a0" />
+  <a href="https://github.com/lazyKid64/totient-stellar/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lazyKid64/totient-stellar/actions/workflows/ci.yml/badge.svg" /></a>
+</p>
 
-## Who it is for
+> **Status:** an unaudited beta on **Stellar testnet**, built for Stellar Hacks: Full Orbit. It uses free test XLM, which has no value. See [what is not finished](#what-is-not-finished).
 
-- **People who have no wallet.** They already have a Google account. That is enough to vote, hold XLM, send it, and claim a gift sent as a link.
-- **Contract developers** who need "one per person" or "the same person as yesterday" without running a login server. It takes one call.
+## Why Totient
 
-The simplest example is the [poll](contracts/poll/src/lib.rs): one vote per Google account, without a wallet, counted by a contract.
+Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Stellar contract verifies the sign-in itself: no identity oracle, no company server holding your keys, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
+
+With that one sign-in, people can already do real things on testnet: vote in polls and company votes (one vote per Google account), hold XLM in a **Totient Account** owned by their Google identity, pay other Google users or any `G...` address, and send or receive XLM through **gift links**, all without a wallet or fees. Any other Stellar contract can use the same sign-in with one call.
+
+**Who it is for:** people who have a Google account but no wallet, and contract developers who need "one per person" without running a login server.
+
+| | |
+| :--- | :--- |
+| **Network** | Stellar testnet |
+| **What the user needs** | A Google account (`openid` scope only) |
+| **Sign-in** | 39.5M CPU instructions, about a tenth of a transaction's limit, once per session |
+| **Each action after that** | 1.7M to 4.4M instructions, signed by a browser session key |
+| **Fees** | 0.001 to 0.063 XLM per action on testnet, paid by a relayer |
+| **Rules checked on chain** | 20 |
+| **What you can do with it** | Polls, company votes, a Totient Account, payments, gift links, a guestbook, wallet link |
 
 ## How to run it
 
@@ -35,7 +69,7 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 | `RELAYER_DAILY_FEE`, `RELAYER_FLOOR` | Optional. The most the relayer spends in a day, and the balance at which it stops. |
 | `RPC_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional. Another RPC server or Google client ID. |
 
-### Things to try
+### What to try
 
 1. **Sign in** at `/app`. The page shows each rule the contract checked and links to the transaction.
 2. **Vote** at `/poll`, then try to vote again.
@@ -44,36 +78,239 @@ The first run makes a new testnet account to pay the fees, fills it with free te
 5. **Run an attack** at `/lab`: 15 forged tokens, each refused by a different rule.
 6. **Check a login yourself** at `/check`. Your browser verifies the public transaction with the keys Google publishes.
 
+## Feature guide
+
+Every feature below is live on Stellar testnet. The paths are pages of the app, so with the demo running `/poll` is <http://localhost:3000/poll>.
+
+| Feature | Try it | Main code |
+| :--- | :--- | :--- |
+| [1. Google sign-in checked on chain](#1-google-sign-in-checked-on-chain) | `/app` | [`login`](contracts/login/src/lib.rs), [`rs256`](contracts/libs/rs256/src/lib.rs), [`jwt`](contracts/libs/jwt/src/lib.rs) |
+| [2. Session keys and signed actions](#2-session-keys-and-signed-actions) | any action after sign-in | [`authorize`](contracts/login/src/lib.rs), [`session.ts`](web/src/lib/session.ts) |
+| [3. The fee relayer](#3-the-fee-relayer) | used by every walletless action | [`relayer.ts`](web/src/lib/relayer.ts), [`guard.ts`](web/src/lib/guard.ts) |
+| [4. Polls](#4-polls-one-google-account-one-vote) | `/poll` | [`poll`](contracts/poll/src/lib.rs) |
+| [5. Company votes](#5-company-votes-with-invite-links) | `/org` | [`org`](contracts/org/src/lib.rs) |
+| [6. Totient Account](#6-totient-account) | `/account` | [`account`](contracts/account/src/lib.rs) |
+| [7. Gift links](#7-gift-links) | `/account` | [`gift.rs`](contracts/account/src/gift.rs) |
+| [8. Account history](#8-account-history) | `/account` | [`history.ts`](web/src/lib/history.ts) |
+| [9. Wallet link](#9-wallet-link) | `/app` | [`link_wallet`](contracts/login/src/lib.rs) |
+| [10. Guestbook](#10-guestbook-a-second-app-built-on-totient) | `/guestbook` | [`guestbook`](contracts/guestbook/src/lib.rs) |
+| [11. Key registry](#11-the-2-of-3-key-registry) | `/trust` | [`keys`](contracts/keys/src/lib.rs) |
+| [12. Attack Lab](#12-attack-lab) | `/lab` | [`lab`](contracts/lab/src/lib.rs) |
+| [13. Check a login yourself](#13-check-a-login-yourself) | `/check` | [`txcheck.ts`](web/src/lib/txcheck.ts) |
+| [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | `/trust`, `/verify` | [`keywatchread.ts`](web/src/lib/keywatchread.ts) |
+| [15. Contract builder](#15-contract-builder) | `/build` | [`presets.ts`](web/src/app/build/presets.ts) |
+
+### 1. Google sign-in checked on chain
+
+**What it does.** You press "Continue with Google", pick an account, and you are signed in on Stellar. Only the `openid` scope is asked for, so Totient never sees your email, name or photo.
+
+**How it works.**
+- Google returns an ID token (a JWT) signed with RS256, that is RSA-2048 with SHA-256. The relayer passes it unchanged to `login` in the login contract.
+- `jwt` parses the token strictly. Base64url must be in its single canonical form, JSON must be strict (no duplicate keys, depth at most 4, valid UTF-8), and dangerous headers such as `jku`, `jwk` and `x5u` are refused. This removes the "two parsers read the same token differently" class of bugs.
+- The contract looks up Google's public key for the token's `kid` in the on-chain key registry.
+- `rs256` verifies the signature. Stellar has no built-in RSA, so the arithmetic is written in Rust: it computes `sig^65537 mod n` and compares the result with the full 256-byte block it expects. It never parses the padding, which blocks the forgeries that padding parsers allow.
+- The claims are checked next: the issuer is Google, the audience is Totient's client ID, the times are valid, and the `nonce` is a hash of the network, the login contract, the session key and its expiry. The nonce ties this one Google login to one browser key on one network.
+- The nonce is stored as used, so the same token can never sign in twice. A session lasts at most 1 hour.
+- Your identity is `SHA-256(issuer, client ID, Google sub)`: a stable 64-character ID that is the same every time you sign in.
+
+### 2. Session keys and signed actions
+
+**What it does.** After you sign in once, every vote, payment or message is signed silently in the background until the session ends.
+
+**How it works.**
+- Before sign-in, the browser makes an Ed25519 key with WebCrypto, marked non-extractable and stored in IndexedDB. Page scripts can ask it to sign, but nobody can copy the private key out. A browser without WebCrypto Ed25519 falls back to a key kept in that tab, and the page says so.
+- Each action is signed over the network, the login contract, the calling contract, the action and a sequence number.
+- The app's contract calls `authorize(...)`. The login contract makes sure the contract named in the call is really the one calling, so a signature made for the poll can't be used in the guestbook. The sequence number must be exactly the next one, so each signature works once.
+- `authorize` returns the Google identity, and that is all an app ever needs.
+- `logout` ends a session on chain.
+
+### 3. The fee relayer
+
+**What it does.** Pays the fees, so that people with no XLM can still use apps.
+
+**How it works.**
+- A Next.js API route signs the transaction with the relayer's key and sends it. The key exists only as a server secret.
+- The relayer can't cheat: everything it submits is already signed by the user's session key, and the contract checks that signature. It can refuse to send something, but it can't change or forge it.
+- Before paying, the server runs the same checks the contract will run and simulates the call, so bad requests cost nothing.
+- Spending is limited by a same-origin check, per-IP, per-identity and global rate limits, a daily fee budget and a balance floor. With Redis set up, the counters hold across server instances, and the relayer refuses to pay if Redis fails. Without it, they are kept in memory.
+
+### 4. Polls: one Google account, one vote
+
+**What it does.** Vote in a public poll and share it with anyone by link or QR code. Each Google account votes once, so making more wallets doesn't give anyone more votes. Public polls are opened by the poll contract's admin; anyone can open their own with [company votes](#5-company-votes-with-invite-links).
+
+**How it works.**
+- `vote` calls `authorize` with the action `vote:<poll>:<option>` and records the vote under the identity it returns. A second vote from the same identity is refused.
+- `vote_with_wallet` lets a linked wallet vote for the same identity, so voting through the wallet and through Google still counts once.
+- Poll links carry a "return to" path, so people who open one come back to that poll after signing in.
+
+### 5. Company votes with invite links
+
+**What it does.** A company, club or team opens a vote and sends one invite link to each person, by copy, download, QR code or WhatsApp. Each person signs in with any Google account and votes once. The page shows turnout, a countdown and the result.
+
+**How it works.**
+- The organiser's browser makes one Ed25519 key pair per invite and builds a Merkle tree over the public keys. Only the 32-byte root goes on chain, for up to 1,024 invites.
+- Each invite link carries its private key and Merkle proof in the URL `#fragment`, which browsers never send to a server.
+- To vote, the browser sends the invite's public key and proof, the vote signed by the session key, and a signature by the invite key over this vote and this identity.
+- The contract checks that the proof leads to the root, that neither the invite nor the Google identity has voted yet, and that the invite key signed for this exact identity. Because of that last check, someone who sees the transaction can't take the invite for themselves.
+- Honest limits: votes are public, the organiser's name is text they typed, and the organiser, who makes all the links, could use unused ones. It suits team polls, not secret elections.
+
+### 6. Totient Account
+
+**What it does.** Hold test XLM with your Google identity instead of a seed phrase. Receive it through a share link, pay another Google user or any `G...` address, and withdraw with a linked wallet.
+
+**How it works.**
+- The account contract keeps a balance for each identity.
+- `deposit` takes XLM from a wallet and credits it to an identity.
+- `send` (to an address) and `transfer` (to another identity) need a session signature over the recipient and the amount, so the relayer can't change who gets paid or how much.
+- `withdraw` works only from the wallet linked to that identity.
+- During the beta, each identity can hold at most 100 XLM, each session can spend at most 50 XLM, and the whole contract can hold at most 10,000 XLM.
+
+### 7. Gift links
+
+**What it does.** Turn XLM into a link or QR code and send it to anyone, even someone with no crypto at all. They sign in with Google and the XLM lands in their Totient Account. You can take back an unclaimed gift, and links last from 1 hour to 30 days.
+
+**How it works.**
+- The sender's browser makes a one-off Ed25519 "link key" and puts its private half in the link's `#fragment`. The XLM is locked on chain under the public half, funded from a wallet or from the sender's Totient Account.
+- To claim it, the receiver signs in, and the browser makes two signatures: the session key signs the claim, and the link key signs the receiver's identity.
+- Because the link key signs the identity, nobody who sees the claim can redirect the gift to themselves.
+- A used link can never be reused. Each sender can have at most 10 open gifts, and can list and cancel them on chain even if the link is lost.
+
+### 8. Account history
+
+**What it does.** Shows the deposits, payments, withdrawals and gifts for your account in one list.
+
+**How it works.** The account contract publishes an event for every money movement. The web app reads that contract's events from the Stellar RPC server and rebuilds the list. The server keeps events for 7 days; older movements are still on any explorer.
+
+### 9. Wallet link
+
+**What it does.** When you are ready for a real wallet, link a Stellar wallet such as [Freighter](https://www.freighter.app) to your Google identity and keep everything you did before. A linked wallet can vote, sign and withdraw for that identity.
+
+**How it works.**
+- The wallet itself calls `link_wallet` with a fresh Google token whose nonce names that wallet.
+- A link therefore needs both the wallet's approval and a fresh Google sign-in. A stolen session key alone can't link anything.
+- Links last 90 days. A new link replaces the old one, and `unlink` removes it. Apps read links with `identity_of(wallet)`.
+
+### 10. Guestbook: a second app built on Totient
+
+**What it does.** Leave one message per Google account. It shows that another contract can use Totient.
+
+**How it works.** The contract is under 150 lines and has no login code of its own. It calls `authorize` for walletless users and `identity_of` for linked wallets. Characters used to disguise text are refused.
+
+### 11. The 2-of-3 key registry
+
+**What it does.** Keeps Google's public keys on chain, so the login contract can check signatures without asking any server.
+
+**How it works.**
+- A contract can't fetch Google's keys from the web, so attesters post them. A key becomes usable only after 2 of 3 attesters approve the same modulus and a public delay passes. The delay is 10 minutes on this testnet.
+- During the delay, any single attester can `veto` the key. Two can `revoke` it for good, and any one can `pause` the whole registry in an emergency.
+- Changes to the attester list or the admin need a 48-hour public notice, which attesters can cancel.
+- A key works for 30 days unless the attesters renew it.
+
+### 12. Attack Lab
+
+**What it does.** Lets anyone throw 15 known login attacks at the real verifier on testnet and watch each one get refused.
+
+**How it works.** The lab contract holds 15 forged tokens, including `alg: none`, a padding forgery, a signature bigger than the modulus, a duplicate JSON claim, an injected `jku` key URL, a token for another app and replays on another network and contract. `try_attack` runs one through the same code that `login` uses and records which rule stopped it. A control token signed by the lab's own key shows that the checks do pass valid input. The lab key is never put in the registry, so it can't be used to sign in. All 15 have been run on testnet, and all 15 were refused.
+
+### 13. Check a login yourself
+
+**What it does.** Paste any sign-in transaction hash from the last 7 days and your own browser re-checks it, with no need to trust our server.
+
+**How it works.** The page fetches the raw transaction and hashes it to make sure it matches the hash you typed. It fetches Google's keys directly from Google, and then runs the RS256 check and the numbered rules in your browser.
+
+### 14. Key watcher and public proof
+
+**What it does.** The watcher shows whether the keys on chain match the keys Google publishes. `/verify` shows what the chain holds for any identity or wallet.
+
+**How it works.** The watcher downloads Google's published keys and compares them with the registry. A key whose value differs shows as a mismatch in public. `/verify` reads links, votes and entries straight from the contracts.
+
+### 15. Contract builder
+
+**What it does.** Pick a template (one-person poll, one claim per person, linked-wallet gate or signed message board) and copy a whole Rust contract that uses Totient.
+
+**How it works.** The templates use `authorize` for walletless users and `identity_of` for wallets, and CI compiles every one of them.
+
+## Add it to your contract
+
+Your contract never handles JWTs, nonces or RSA keys. It gets one stable `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and the [guestbook](contracts/guestbook/src/lib.rs) is a small working example.
+
+```rust
+use totient_interface::{LoginClient, Message};
+
+// Walletless user: a browser session key signs, a relayer pays the fee.
+pub fn act(env: Env, item: u32, session: BytesN<32>, seq: u64, sig: BytesN<64>) -> BytesN<32> {
+    let action = Message::text(&env, "myapp:act").number(item.into()).bytes();
+    login(&env).authorize(&env.current_contract_address(), &session, &action, &seq, &sig)
+}
+
+// User calling from a linked wallet.
+pub fn act_with_wallet(env: Env, wallet: Address) -> BytesN<32> {
+    wallet.require_auth();
+    login(&env).identity_of(&wallet).expect("link this wallet first")
+}
+```
+
 ## How it works
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser
-    participant G as Google
-    participant R as Relayer
-    participant L as Login contract
-    participant A as Any contract
-    B->>B: make a one-hour session key
-    B->>G: sign in (the nonce names the key, network and contract)
+    autonumber
+    participant B as Browser (session key)
+    participant G as Google (openid only)
+    participant R as Fee relayer (untrusted)
+    participant K as Key registry (2 of 3)
+    participant T as Login contract
+    participant A as Any contract (poll, guestbook, yours)
+
+    B->>B: Make a non-extractable Ed25519 session key
+    B->>G: Redirect with nonce = H(network, login contract, key, expiry)
     G-->>B: ID token signed with RS256
-    B->>R: token
-    R->>L: login(token, key), fee paid by the relayer
-    L->>L: check the signature and 16 other rules
-    B->>R: an action signed by the session key
-    R->>A: vote(...)
-    A->>L: authorize(...)
-    L-->>A: which Google account signed
+    B->>R: Token, session key, expiry
+    R->>T: login(token, key, expiry)
+    T->>K: lookup(kid), rule 5
+    K-->>T: Google's 2048-bit modulus
+    T->>T: Rules 1-4 and 6-17: format, RS256, claims, nonce, replay
+    T-->>B: Session opened for this identity
+
+    B->>B: Sign (network, login contract, target contract, action, sequence number)
+    B->>R: Action and signature
+    R->>A: vote(...) or sign(...)
+    A->>T: authorize(...)
+    T->>T: Rule 18: live session, real caller, next number, valid signature
+    T-->>A: The Google identity
 ```
 
-- **The signature check is in the contract.** [`libs/rs256`](contracts/libs/rs256/src/lib.rs) does the RSA-2048 arithmetic and compares the whole padded block. A complete sign-in takes 39.5 million CPU instructions, about a tenth of a transaction's limit, and its fee on testnet was 0.025 to 0.050 XLM.
-- **A stolen token is useless.** Its nonce names one browser key, one network and one contract, and it works once.
-- **A signature works once, for one action, in one contract.** The contract that asks must be the real caller.
-- **The relayer only pays.** It cannot change or forge what was signed. Anyone can send the same calls without it.
-- **Google's keys come from a registry.** A contract cannot fetch them, so attesters post them: 2 of 3 must agree, then a public delay passes in which one can veto.
+<details>
+<summary><strong>The 20 rules checked on chain</strong></summary>
 
-To use it in your own contract, read the [integration guide](docs/INTEGRATE.md). The rules and the trust model are in [SECURITY.md](SECURITY.md).
+| # | Rule | Where |
+| ---: | :--- | :--- |
+| **1** | Token at most 2048 bytes, split into exactly three `.` segments | `jwt` |
+| **2** | Canonical unpadded base64url only | `jwt` |
+| **3** | Header: `alg` is `"RS256"`, `kid` is a non-empty string, `typ` is `"JWT"` if present; forbids `jku`, `jwk`, `x5u`, `x5c`, `x5t`, `x5t#S256`, `crit`, `zip`, `enc` | `jwt` |
+| **4** | Strict JSON: no duplicate keys, max depth 4, valid UTF-8, no lone surrogates, no trailing bytes | `jwt` |
+| **5** | `kid` must name a currently active key in an unpaused registry | `keys.lookup` |
+| **6** | The modulus is exactly 2048 bits and odd; the exponent is fixed at `65537` | `rs256` |
+| **7** | The signature is exactly 256 bytes | `rs256` |
+| **8** | The signature, as an integer, is less than the modulus | `rs256` |
+| **9** | `sig^65537 mod n` equals the full expected 256-byte PKCS#1 v1.5 block | `rs256` |
+| **10** | `iss` is `"https://accounts.google.com"` or `"accounts.google.com"` | `jwt` |
+| **11** | `aud`, and `azp` if present, match Totient's Google client ID | `jwt` |
+| **12** | Not expired, not issued more than 60 s in the future, lifetime at most 3600 s, and `nbf` (if present) has passed | `jwt` |
+| **13** | `sub` is a string of 1 to 255 bytes | `jwt` |
+| **14** | `nonce` is the hash of the network, login contract, session key and expiry | `jwt`, `login` |
+| **15** | The session ends within 1 hour and never after the token | `login`, `jwt` |
+| **16** | Each token signs in at most once | `login` |
+| **17** | The identity is the hash of the issuer, client ID and `sub` | `login` |
+| **18** | An action needs a live session, the exact next sequence number, and a signature over the network, both contracts, the action and the number | `login.authorize` |
+| **19** | A key is usable only with enough current-attester approvals, after its public delay, and while not paused, vetoed, revoked or expired | `keys` |
+| **20** | Attester and admin changes need a 48 h public notice, and a new admin must accept | `keys` |
 
-## On testnet
+</details>
+
+## Live on Stellar testnet
+
+The contracts have no upgrade function, so nobody can change their code.
 
 | Contract | Address | What it does |
 | --- | --- | --- |
@@ -85,10 +322,48 @@ To use it in your own contract, read the [integration guide](docs/INTEGRATE.md).
 | org | [`CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI`](https://stellar.expert/explorer/testnet/contract/CDFKVSMZP2TWYBQ726PPURJ26HMZNSEAB7D2CEZ5L656FNXNHQRYX2KI) | Company votes by private invite |
 | lab | [`CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK`](https://stellar.expert/explorer/testnet/contract/CCMNUT2DYEU4K66OEY6CFKXH6XO7S7Z7IEQTQWT2VA3U6P5GKQVLPDAK) | Runs forged tokens against the login rules |
 
-Transactions to look at:
+**Transactions to look at**
+- A forged token is refused in the Attack Lab: [short signature](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8), [changed account number](https://stellar.expert/explorer/testnet/tx/07830ba628d5c8572c855d3e9c164c642bc554243c9d6a89810de73de9044c8f), [loose padding](https://stellar.expert/explorer/testnet/tx/6533c8f3ed4e711355e6e8ad317956130b3cc1b50c3b72db9c981b9ff72c4563), [`alg: none`](https://stellar.expert/explorer/testnet/tx/b8794a28cd1d954e20e3bc5b69226648ed7179c579f93559ea2276440f8298f0). The [honest control](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211) passes.
+- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157), [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
 
-- [A forged token is refused](https://stellar.expert/explorer/testnet/tx/0779e18505e3eb0f536123bf671761be1d5c505bd116127b9be13a5ce9dff4f8) in the Attack Lab, and [the honest control passes](https://stellar.expert/explorer/testnet/tx/e54fd691454e37eadb7fb0ed9bfbef7972c40c18ffd71fdb4f5ff7083c6a9211).
-- From the end-to-end test, which uses its own throwaway contracts and a stand-in for Google's key: [a sign-in](https://stellar.expert/explorer/testnet/tx/2d62e5c815dc657d9d58a57a042286e1bf5d6cf2e2e6b4cce356f677e0c67236), [a vote](https://stellar.expert/explorer/testnet/tx/f8f42516520d006a8c289f34aa12fdc3a640c978d8a905eb400bbb7b63f58157) and [a claimed gift](https://stellar.expert/explorer/testnet/tx/609c16abd0e6413c7dc2ac8013c2dfe97a8b9aff97b4a4f9a2d1648172242958).
+<details>
+<summary><strong>Measured costs on Stellar testnet</strong></summary>
+
+Measured on 1 January 2027 by the end-to-end test. A transaction may use 400 million CPU instructions. Fees include rent for stored data, so the first use of an entry costs more.
+
+| Transaction | CPU instructions | Fee in XLM |
+| :--- | ---: | ---: |
+| Sign in (the whole token, RS256 included) | 39.5M | 0.025 – 0.050 |
+| Vote in a poll | 2.5M | 0.015 – 0.036 |
+| Sign the guestbook | 2.4M | 0.040 – 0.057 |
+| Send XLM to a wallet | 3.5M | 0.002 |
+| Pay another Google account | 3.4M | 0.016 |
+| Make a gift link | 3.6M | 0.036 – 0.053 |
+| Claim a gift | 4.4M | 0.001 |
+| Open a company vote | 2.6M | 0.063 |
+| Cast an invited vote | 3.6M | 0.025 |
+| Sign out | 1.7M | 0.001 |
+
+</details>
+
+## Security
+
+The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.md).
+
+<details>
+<summary><strong>Threat model</strong></summary>
+
+| Attacker | What they try | Why it fails |
+| :--- | :--- | :--- |
+| **Token forger** | Make a token without Google's private key: loose padding, `alg: none`, header injection, `sig >= n`, duplicate claims | Stopped by **rules 1–9**. The Attack Lab runs these on testnet. |
+| **Token thief** | Replay a captured Google token | The `nonce` binds it to the victim's browser key (**rule 14**), and it works once (**rule 16**). |
+| **Front-runner** | Copy a pending `login` transaction | It can only open the session for the victim's key, whose private half never left the browser. |
+| **Malicious relayer** | Change a vote or spend a signature in another contract | The signature covers the exact action, number and calling contract (**rule 18**). A relayer can withhold service, never forge or redirect. |
+| **Cross-network replay** | Reuse a token or signature on another network or contract | The network and contracts are inside everything that is hashed or signed (**rules 14 and 18**). |
+| **Injected script** | Steal the session key or link its own wallet | The key is non-extractable and lasts at most 1 h, and a wallet link needs a fresh Google sign-in for that wallet. |
+| **One rogue attester** | Slip in a fake Google key | It takes 2 of 3, a public delay with a veto, and 48 h notice to change attesters. Today the team holds all three keys; see below. |
+
+</details>
 
 ## What is not finished
 
@@ -103,16 +378,13 @@ Transactions to look at:
 
 The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the seven contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
 
-## The code
+## Roadmap
 
-| Folder | What is in it |
-| --- | --- |
-| [`contracts/`](contracts) | Seven Soroban contracts, three libraries and their tests |
-| [`web/`](web) | The Next.js app, with the relayer in its API routes |
-| [`tools/`](tools) | Deployment, key posting and the end-to-end test |
-| [`docs/INTEGRATE.md`](docs/INTEGRATE.md) | How to use Totient in your contract |
+- **Independent attesters**, so that no one team can approve a key, and a longer public delay.
+- **Hide the Google account number.** The browser would prove in zero knowledge that it holds a valid Google token, and the token would stay off chain. Contracts would keep calling `authorize` and would not change. This needs a careful design and an outside audit, so we are not shipping a rushed version.
+- **An outside audit** before any use on mainnet.
 
-Run the tests:
+## Development
 
 ```bash
 cd contracts && cargo test --workspace   # contracts (Rust)
@@ -120,8 +392,16 @@ cd web && npm run check                  # types, lint, format and unit tests
 tools/e2e.sh                             # the whole app on testnet (needs the Stellar CLI)
 ```
 
-To deploy your own copy, run `tools/deploy.sh` and then `tools/attest.py`. The first makes and funds the keys it needs on testnet.
+To deploy your own copy to testnet, run `tools/deploy.sh` and then `tools/attest.py`. The first makes and funds the keys it needs.
 
-## License
+| Folder | What is in it |
+| :--- | :--- |
+| [`contracts/`](contracts) | Seven Soroban contracts, three libraries and their tests |
+| [`web/`](web) | The Next.js app, with the relayer in its API routes |
+| [`tools/`](tools) | Deployment, key posting and the end-to-end test |
+| [`docs/`](docs) | The [integration guide](docs/INTEGRATE.md) |
+| [`logo/`](logo) | The README banners |
 
-[MIT](LICENSE)
+[MIT license](LICENSE).
+
+<p align="center"><sub>Unaudited hackathon software on Stellar testnet, not affiliated with Google.</sub></p>
