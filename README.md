@@ -563,7 +563,7 @@ The full list is in [SECURITY.md](SECURITY.md#known-limits).
 
 ## Earlier work
 
-The idea, the login rules and the page designs come from our earlier version, [Totient for Gno.land](https://github.com/lazyKid64/Totient). Everything that runs on Stellar was written for this hackathon: the contracts, their libraries and tests, the relayer, the wallet support and the deployment.
+The idea, the login rules and the page designs come from our earlier version, [Totient for Gno.land](https://gno.land/r/nym-totient000/totient). Everything that runs on Stellar was written for this hackathon: the contracts, their libraries and tests, the relayer, the wallet support and the deployment.
 
 ## Roadmap
 
