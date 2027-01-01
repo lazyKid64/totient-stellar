@@ -149,8 +149,8 @@ export default function Home() {
                     <span>your Google account</span>
                   </div>
                   <div className="prod__row">
-                    <span>Seed phrase</span>
-                    <span className="yes">none</span>
+                    <span>Cash out</span>
+                    <span>through an anchor</span>
                   </div>
                   <div className="prod__row">
                     <span>Network fee</span>
@@ -159,7 +159,10 @@ export default function Home() {
                   <span className="fake end">Send USDC</span>
                 </div>
                 <h3>Hold and send USDC</h3>
-                <p>A real Stellar address that your Google account controls. It can be paid by any wallet, and sending is free for you.</p>
+                <p>
+                  A real Stellar address that your Google account controls. Sending is free for you, and a test anchor shows how to cash
+                  out.
+                </p>
                 <Go>Open your wallet</Go>
               </Link>
               <Link className="prod" href="/wallet">

@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { read, type Receipt, send } from "@/lib/api";
 import type { WalletView } from "@/lib/chain";
+import { signInAtAnchor } from "@/lib/anchor";
 import { askPasskey } from "@/lib/passkey";
 import { type Active, loadActive, signNext } from "@/lib/session";
-import type { WalletOp } from "@/lib/smart";
+import { entryOf, payloadOf, walletAction, type WalletOp, walletPayload } from "@/lib/smart";
 import { useSession } from "@/lib/useSession";
 
 /** How many ledgers an approval works for: about 8 minutes. */
@@ -44,7 +45,6 @@ export function useWallet() {
     const r = await read<{ wallet: WalletView }>(`/api/smart?id=${s.identity}`);
     if (!r?.ok) throw new Error(r?.error ?? "Could not read the wallet from the chain.");
     const { address, credential, ledger } = r.wallet;
-    const { walletAction, walletPayload } = await import("@/lib/smart"); // the Stellar SDK, only when needed
     const once = { nonce: nonce(), until: ledger + VALID_LEDGERS };
     const payload = walletPayload(address, op, once);
     // A lost passkey can't approve its own removal; the contract makes that wait.
@@ -53,5 +53,19 @@ export function useWallet() {
     return send<Receipt>("/api/smart", { op, once, ...signed, passkey }, "The relayer did not send it.");
   };
 
-  return { session, wallet, error, make, finish, act, refresh: () => load(loadActive()) };
+  /** Signs in at the anchor as the wallet. Returns the anchor's token. */
+  const enterAnchor = async (): Promise<string> => {
+    const s = loadActive();
+    if (!s || !wallet) throw new Error(SIGN_IN);
+    const { address, credential, ledger } = wallet;
+    return signInAtAnchor(address, async (what, number) => {
+      const once = { nonce: number, until: ledger + VALID_LEDGERS };
+      const payload = payloadOf(what, once);
+      const passkey = credential ? await askPasskey(credential, payload) : undefined;
+      // The anchor only simulates this, so the session's count stays as it is.
+      return entryOf(address, what, once, { ...(await signNext(s, address, walletAction(payload))), passkey });
+    });
+  };
+
+  return { session, wallet, error, make, finish, act, enterAnchor, refresh: () => load(loadActive()) };
 }

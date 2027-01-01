@@ -41,7 +41,7 @@ export default function SmartWallet() {
   const pay = () => {
     const units = parseXlm(amount);
     const address = to.trim();
-    if (!ANY_ADDRESS.test(address)) return setErr("Enter a Stellar address that starts with G or C.");
+    if (!ANY_ADDRESS.test(address)) return setErr("Enter a Stellar address that starts with G, C or M.");
     if (!units) return setErr("Enter an amount, with at most 7 decimals.");
     return run(`Sent ${fmtCoin(units, coin)}`, () => act({ kind: "send", coin, to: address, amount: units }));
   };
@@ -130,6 +130,9 @@ export default function SmartWallet() {
             <Button disabled={busy} onClick={() => void pay()}>
               {busy ? "Working…" : `Send ${coin}`}
             </Button>
+            <a className="muted" href="/cashout">
+              Or cash out through a test anchor
+            </a>
           </div>
         </section>
       )}

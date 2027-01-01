@@ -107,6 +107,17 @@ export const FEATURES_ITEMS: DrawerItem[] = [
     ),
   },
   {
+    title: "Cash out",
+    desc: "USDC to a bank, shown with a test anchor",
+    href: "/cashout",
+    hard: true,
+    icon: (
+      <Icon size={15} stroke={1.7}>
+        <path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18" />
+      </Icon>
+    ),
+  },
+  {
     title: "Badges",
     desc: "One per Google account, never transferable",
     href: "/badge",
