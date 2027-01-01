@@ -1,0 +1,67 @@
+import { Address, FeeBumpTransaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { NextResponse } from "next/server";
+import { CONTRACTS, PASSPHRASE } from "@/lib/config";
+import { STELLAR_ADDRESS } from "@/lib/formats";
+import { admitRequest, fail } from "@/lib/guard";
+import { refusal } from "@/lib/relay";
+import { build, prepare, submit } from "@/lib/rpc";
+import type { Call } from "@/lib/scval";
+import { Rejected } from "@/lib/signed";
+
+// Calls that a visitor's own wallet signs and pays for. This route only builds
+// the transaction and passes the signed one on: it holds no key.
+
+/** The functions a wallet may call, all with its address as first argument,
+ *  except return_to_wallet, which reads the sender from the gift. */
+const ALLOWED: Record<string, string[]> = {
+  login: ["link_wallet", "unlink"],
+  poll: ["vote_with_wallet"],
+  guestbook: ["sign_with_wallet"],
+  account: ["deposit", "withdraw", "gift_from_wallet", "return_to_wallet"],
+};
+/** Long enough for the person to read and approve it in the wallet. */
+const APPROVAL_SECONDS = 300;
+
+function parseCall(b: Record<string, unknown>): { call: Call; address: string } {
+  const { contract, fn, args, address } = b;
+  if (typeof address !== "string" || !STELLAR_ADDRESS.test(address)) throw new Rejected("bad wallet address");
+  if (typeof contract !== "string" || !Object.hasOwn(ALLOWED, contract)) throw new Rejected("bad contract");
+  if (typeof fn !== "string" || !ALLOWED[contract].includes(fn)) throw new Rejected("bad function");
+  if (!Array.isArray(args) || args.some((a) => typeof a !== "string" && !Number.isSafeInteger(a))) throw new Rejected("bad arguments");
+  const all = fn === "return_to_wallet" ? args : [address, ...args];
+  return { call: { contract, fn, args: all } as Call, address };
+}
+
+/** A transaction that the wallet signed, if it calls one of our contracts. */
+function parseSignedXdr(xdr: unknown) {
+  if (typeof xdr !== "string") throw new Rejected("the transaction is missing");
+  let tx;
+  try {
+    tx = TransactionBuilder.fromXDR(xdr, PASSPHRASE);
+  } catch {
+    throw new Rejected("that is not a Stellar transaction");
+  }
+  if (tx instanceof FeeBumpTransaction || tx.signatures.length === 0) throw new Rejected("the transaction is not signed");
+  const op = tx.operations[0];
+  const target = op.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract" && op.func.value.contractAddress;
+  const ours = target && Object.values(CONTRACTS).some((id) => Address.fromScAddress(target).toString() === id);
+  if (tx.operations.length !== 1 || !ours) throw new Rejected("that transaction does not call a Totient contract");
+  return tx;
+}
+
+export async function POST(req: Request) {
+  const a = await admitRequest(req, "wallet", 20, 32_768);
+  if ("res" in a) return a.res;
+  try {
+    if (a.body.step === "submit") {
+      const { hash, ledger, fee } = await submit(parseSignedXdr(a.body.xdr));
+      return NextResponse.json({ ok: true, hash, ledger, fee });
+    }
+    if (a.body.step !== "build") return fail(400, "step must be build or submit");
+    const { call, address } = parseCall(a.body);
+    const tx = await build(await prepare(call, address), APPROVAL_SECONDS);
+    return NextResponse.json({ ok: true, xdr: tx.toXDR() });
+  } catch (e) {
+    return refusal(e);
+  }
+}
