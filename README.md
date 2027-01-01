@@ -437,9 +437,7 @@ The trust model, the checks and the known limits are in [SECURITY.md](SECURITY.m
 - **Nobody outside the team has audited it.**
 - Nothing in the app is mocked. Only the automated tests use a stand-in for Google's signing key.
 
-## What was made for this hackathon
-
-The idea, the rules and the page designs come from our earlier version of Totient, for Gno.land. Everything that runs on Stellar was written for this hackathon: the nine contracts and their libraries in Rust, the tests, the relayer, the wallet support and the deployment.
+Based on the author's earlier Totient design; all Stellar code was written for this hackathon.
 
 ## Roadmap
 
