@@ -121,6 +121,18 @@ const FUNCTIONS: Partial<Record<ContractName, Record<string, Type[]>>> = {
     has_claimed: ["u32", "hex"],
     count: [],
   },
+  factory: {
+    create_drop: ["address", "address", "text", "i128", "u32", "u64"],
+    claim_drop: ["u32", ...SIGNED],
+    refund_drop: ["u32"],
+    drop: ["u32"],
+    has_claimed: ["u32", "hex"],
+    drops: [],
+    wallet_of: ["hex"],
+    make_wallet: ["hex"],
+  },
+  xlm: { balance: ["address"] },
+  usdc: { balance: ["address"] },
   lab: { try_attack: ["u32"], report: [] },
 };
 

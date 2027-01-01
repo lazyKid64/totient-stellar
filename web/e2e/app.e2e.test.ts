@@ -1,9 +1,10 @@
 // End-to-end: the real web server and relayer against real contracts on
 // Stellar testnet. Run it with tools/e2e.sh, which deploys and starts both.
-import { createPrivateKey, createPublicKey } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { ed25519 } from "@noble/curves/ed25519.js";
+import { p256 } from "@noble/curves/nist.js";
 import { Keypair, rpc, TransactionBuilder } from "@stellar/stellar-sdk";
 import { SignJWT } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -23,6 +24,8 @@ import {
   transferAccountAction,
   voteAction,
 } from "@/lib/encoding";
+import type { WalletView } from "@/lib/chain";
+import { type Assertion, walletAction, type WalletOp, walletPayload } from "@/lib/smart";
 import { claimDropAction } from "@/lib/drop";
 import { signAction } from "@/lib/guestbook";
 import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
@@ -200,18 +203,72 @@ describe("the web app on Stellar testnet", () => {
     const made = await walletCall(wallet, "drop", "create", ["Meetup", 2 * STROOPS, 2, 3600]);
     const id = made.made as number;
     expect(id).toBe(1);
+    const at = { coin: "XLM" as const, id };
     expect(made.sponsored).toBe(true);
-    const claim = () => bob.signed(CONTRACTS.drop, claimDropAction(id));
-    await bob.act("drop", CONTRACTS.drop, claimDropAction(id), { id });
+    const claim = () => bob.signed(CONTRACTS.drop, claimDropAction(at));
+    await bob.act("drop", CONTRACTS.drop, claimDropAction(at), { id });
     expect(await balance(bob.identity)).toBe((before as number) + 2 * STROOPS);
     expect((await api("drop", { id, ...claim() })).error).toMatch(/already has its share/);
     // Another browser with the same Google account is the same person.
     const direct = new Visitor(bob.sub);
     expect((await direct.signIn()).error).toBeUndefined();
-    expect((await api("drop", { id, ...direct.signed(CONTRACTS.drop, claimDropAction(id)) })).error).toMatch(/already has its share/);
+    expect((await api("drop", { id, ...direct.signed(CONTRACTS.drop, claimDropAction(at)) })).error).toMatch(/already has its share/);
     expect(await api(`drop?id=${id}&who=${bob.identity}`)).toMatchObject({ got: true, drop: { claimed: 1, people: 2, status: "open" } });
     const early = await api("wallet", { step: "build", contract: "drop", fn: "refund", args: [id], address: wallet.publicKey() });
     expect(early.error).toMatch(/still open/);
+  });
+
+  it("pays a USDC drop into a smart wallet, which then sends and takes a passkey", async () => {
+    const { usdc } = CONTRACTS;
+    const { made: id } = await walletCall(wallet, "factory", "create_drop", [usdc, "Lunch", 3 * STROOPS, 2, 3600]);
+    const action = claimDropAction({ coin: "USDC", id: id as number });
+    await bob.act("drop", CONTRACTS.factory, action, { id, coin: "USDC" });
+    expect((await api("drop", { id, coin: "USDC", ...bob.signed(CONTRACTS.factory, action) })).error).toMatch(/already has its share/);
+
+    const mine = async () => ((await api(`smart?id=${bob.identity}`)) as unknown as { wallet: WalletView }).wallet;
+    const before = await mine();
+    expect(before).toMatchObject({ made: false, balances: { USDC: 3 * STROOPS } });
+    expect((await api("smart", { sessionPub: bob.pub })).error).toBeUndefined();
+
+    const passkey = p256.utils.randomSecretKey();
+    const assertion = (payload: string): Assertion => {
+      const client = Buffer.from(
+        JSON.stringify({ type: "webauthn.get", challenge: Buffer.from(payload, "hex").toString("base64url"), origin: WEB }),
+      );
+      const data = Buffer.concat([createHash("sha256").update("127.0.0.1").digest(), Buffer.from([0x05, 0, 0, 0, 1])]);
+      const signed = Buffer.concat([data, createHash("sha256").update(client).digest()]);
+      return {
+        authenticatorData: toHex(data),
+        clientData: toHex(client),
+        signature: toHex(p256.sign(signed, passkey, { lowS: true })),
+      };
+    };
+    const request = async (who: Visitor, op: WalletOp, withPasskey = false) => {
+      const { address, ledger } = await mine();
+      const once = { nonce: String(Math.floor(Math.random() * 1e15)), until: ledger + 100 };
+      const payload = walletPayload(address, op, once);
+      const signed = who.signed(address, walletAction(payload));
+      return { op, once, ...signed, ...(withPasskey && { passkey: assertion(payload) }) };
+    };
+    const send: WalletOp = { kind: "send", coin: "USDC", to: wallet.publicKey(), amount: STROOPS };
+    const act = async (op: WalletOp, withPasskey = false) => {
+      const reply = await api("smart", await request(bob, op, withPasskey));
+      expect(reply.error).toBeUndefined();
+      bob.seq++;
+    };
+    await act(send);
+    await act({ kind: "set_passkey", key: toHex(p256.getPublicKey(passkey, false)), credential: "aabb" });
+    expect(await mine()).toMatchObject({ made: true, credential: "aabb", balances: { USDC: 2 * STROOPS } });
+    // Google alone no longer moves the money; with the passkey it does.
+    expect((await api("smart", await request(bob, send))).error).toMatch(/passkey/);
+    await act(send, true);
+    expect((await mine()).balances.USDC).toBe(STROOPS);
+    // An approval for one amount does not work for another.
+    const good = await request(bob, send, true);
+    expect((await api("smart", { ...good, op: { ...send, amount: 2 } })).status).toBeGreaterThanOrEqual(400);
+    await act({ kind: "recover" });
+    expect((await mine()).recovery).toBeGreaterThan(Date.now() / 1000 + 2 * 86400);
+    expect((await api("smart", { sessionPub: bob.pub, finish: true })).error).toMatch(/three-day wait/);
   });
 
   it("gives each Google account one badge", async () => {

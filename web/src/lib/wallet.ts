@@ -16,7 +16,7 @@ export type WalletReceipt = Receipt & { made?: number; sponsored?: boolean };
 
 /** A contract call that the wallet itself signs. */
 export type WalletCall = {
-  contract: "login" | "poll" | "guestbook" | "account" | "drop";
+  contract: "login" | "poll" | "guestbook" | "account" | "drop" | "factory";
   fn: string;
   /** Everything after the wallet's own address, which always comes first. */
   args: (string | number)[];

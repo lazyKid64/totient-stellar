@@ -169,6 +169,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
     ...(session ? [["/app", "My Session"] as [string, string]] : []),
     ["/account", "Account"],
     ["/drop", "Crowd Drop"],
+    ["/wallet", "Smart Wallet"],
     ["/badge", "Badge"],
     ["/poll", "Demo Poll"],
     ["/guestbook", "Guestbook"],
@@ -232,9 +233,10 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
 
         {/* Wide screens */}
         <nav className="gt-nav" aria-label="Main">
-          {menuButton("features", "Features", pathname === "/guestbook" || pathname === "/features")}
+          {menuButton("features", "Features", ["/guestbook", "/poll", "/org"].includes(pathname) || pathname === "/features")}
           <span className="gt-sep" aria-hidden="true" />
-          {navLink("/drop", "Crowd Drop")}
+          {navLink("/drop", "Drops")}
+          {navLink("/wallet", "Wallet")}
           {navLink("/badge", "Badge")}
           <span className="gt-sep" aria-hidden="true" />
           {navLink("/lab", "Attack Lab")}
@@ -243,9 +245,8 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
           <span className="gt-sep" aria-hidden="true" />
           {menuButton("protocol", "Resources", pathname === "/fees")}
           <span className="gt-sep" aria-hidden="true" />
-          {navLink("/poll", "Live Poll")}
           {navLink("/account", "Account")}
-          {session && navLink("/app", "My Session")}
+          {session && navLink("/app", "Session")}
         </nav>
 
         <div className="gt-actions">

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/button";
+import { dropHash, type DropRef } from "@/lib/drop";
 import { qrImage } from "@/lib/qr";
 
 /** A drop's public link and its QR code. */
-export default function ShareDrop({ id }: { id: number }) {
+export default function ShareDrop({ at }: { at: DropRef }) {
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/drop#${id}`;
+  const url = `${window.location.origin}/drop#${dropHash(at)}`;
   useEffect(() => void qrImage(url, 320).then(setQr), [url]);
 
   return (

@@ -2,7 +2,7 @@ import "server-only";
 import { Keypair, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { withRelayerLock } from "./guard";
 import { PASSPHRASE } from "./config";
-import { build, type Prepared, prepare, type Receipt, server, submit } from "./rpc";
+import { build, type Prepared, prepare, type RawCall, type Receipt, server, submit } from "./rpc";
 import type { Call } from "./scval";
 
 // The relayer signs and pays for transactions on behalf of users who have no
@@ -29,7 +29,7 @@ function relayerKey(): Keypair {
 }
 
 /** Runs and prices a call as the relayer, without sending it. */
-export async function prepareRelay(call: Call): Promise<Prepared> {
+export async function prepareRelay(call: Call | RawCall): Promise<Prepared> {
   return prepare(call, relayerKey().publicKey());
 }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasClaimedDrop, readDrop, readDrops, readSession } from "@/lib/chain";
 import { CONTRACTS } from "@/lib/config";
-import { claimDropAction } from "@/lib/drop";
+import { claimDropAction, type DropRef } from "@/lib/drop";
 import { HEX32 } from "@/lib/formats";
 import { admitRequest, fail } from "@/lib/guard";
 import { refusal, relay } from "@/lib/relay";
@@ -9,19 +9,23 @@ import { isInt, parseSigned, Rejected, requireLiveSession, signedAction } from "
 
 const MAX_ID = 0xffff_ffff;
 
-/** GET: the newest drops. GET ?id=<n>[&who=<identity>]: one drop, and whether
+function parseRef(id: unknown, coin: unknown): DropRef {
+  if (!isInt(id, 1, MAX_ID) || (coin !== "XLM" && coin !== "USDC")) throw new Rejected("bad drop number");
+  return { coin, id };
+}
+
+/** GET: the newest drops. GET ?id=<n>[&coin=USDC][&who=<identity>]: one drop, and whether
  *  that identity has its share. */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const who = q.get("who") ?? "";
   try {
     if (!q.has("id")) return NextResponse.json({ ok: true, drops: await readDrops() });
-    const id = Number(q.get("id"));
-    if (!isInt(id, 1, MAX_ID)) return fail(400, "bad drop number");
-    const [drop, got] = await Promise.all([readDrop(id), HEX32.test(who) ? hasClaimedDrop(id, who) : false]);
+    const ref = parseRef(Number(q.get("id")), q.get("coin") ?? "XLM");
+    const [drop, got] = await Promise.all([readDrop(ref), HEX32.test(who) ? hasClaimedDrop(ref, who) : false]);
     return drop ? NextResponse.json({ ok: true, drop, got }) : fail(404, "no such drop");
-  } catch {
-    return fail(502, "could not read the drop from the chain");
+  } catch (e) {
+    return refusal(e, "could not read the drop from the chain");
   }
 }
 
@@ -31,18 +35,20 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const a = await admitRequest(req, "drop", 30);
   if ("res" in a) return a.res;
-  const { id } = a.body;
   try {
-    if (!isInt(id, 1, MAX_ID)) throw new Rejected("bad drop number");
+    const ref = parseRef(a.body.id, a.body.coin ?? "XLM");
     const s = parseSigned(a.body);
-    if (!signedAction(s, CONTRACTS.drop, claimDropAction(id))) throw new Rejected("session signature does not match this drop");
+    if (!signedAction(s, ref.coin === "XLM" ? CONTRACTS.drop : CONTRACTS.factory, claimDropAction(ref)))
+      throw new Rejected("session signature does not match this drop");
     const session = await readSession(s.sessionPub);
     requireLiveSession(session, s.seq, Math.floor(Date.now() / 1000));
     const { identity } = session;
     // Everything else, such as a second claim, is left to the contract: relay
     // simulates the call first and passes its refusal on without paying.
     return relay(
-      { contract: "drop", fn: "claim", args: [id, s.sessionPub, s.seq, s.sig] },
+      ref.coin === "XLM"
+        ? { contract: "drop", fn: "claim", args: [ref.id, s.sessionPub, s.seq, s.sig] }
+        : { contract: "factory", fn: "claim_drop", args: [ref.id, s.sessionPub, s.seq, s.sig] },
       {
         route: "drop",
         subject: identity,

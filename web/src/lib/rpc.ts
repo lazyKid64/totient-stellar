@@ -1,5 +1,15 @@
 import "server-only";
-import { Account, Contract, type FeeBumpTransaction, rpc, scValToNative, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Contract,
+  Operation,
+  xdr,
+  type FeeBumpTransaction,
+  rpc,
+  scValToNative,
+  type Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import { PASSPHRASE, RPC_URL } from "./config";
 import { refusalReason } from "./errors";
 import { type Call, encodeCall } from "./scval";
@@ -21,17 +31,32 @@ const READER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 type Simulated = rpc.Api.SimulateTransactionSuccessResponse;
 
-function transaction(source: Account, call: Call, timeout = 60): Transaction {
+/** The node's error. When a smart wallet refused to approve the call, its own
+ *  reason is only in the last event, so that is added. */
+function fullError({ error, events }: rpc.Api.SimulateTransactionErrorResponse): string {
+  const code = /Error\(Auth/.test(error) && /"error":\{"contract":(\d+)\}/.exec(JSON.stringify(events.at(-1) ?? ""))?.[1];
+  return code ? `${error} Error(Contract, #${code})` : error;
+}
+
+/** A call that is already encoded, with the authorizations it carries. */
+export type RawCall = { func: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] };
+
+function operation(call: Call | RawCall) {
+  if ("func" in call) return Operation.invokeHostFunction({ func: call.func, auth: call.auth ?? [] });
   const { id, args } = encodeCall(call);
+  return new Contract(id).call(call.fn, ...args);
+}
+
+function transaction(source: Account, call: Call | RawCall, timeout = 60): Transaction {
   return new TransactionBuilder(source, { fee: String(INCLUSION_FEE), networkPassphrase: PASSPHRASE })
-    .addOperation(new Contract(id).call(call.fn, ...args))
+    .addOperation(operation(call))
     .setTimeout(timeout)
     .build();
 }
 
-async function simulate(call: Call, source: string): Promise<Simulated> {
+async function simulate(call: Call | RawCall, source: string): Promise<Simulated> {
   const r = await server.simulateTransaction(transaction(new Account(source, "0"), call));
-  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(r.error));
+  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(fullError(r)));
   return r;
 }
 
@@ -40,18 +65,36 @@ export async function view<T>(contract: Call["contract"], fn: string, ...args: C
   return scValToNative((await simulate({ contract, fn, args }, READER)).result!.retval) as T;
 }
 
+/** A call without arguments to a contract that is not part of the
+ *  deployment, such as one person's wallet. */
+export function plainCall(id: string, fn: string): RawCall {
+  const call = new xdr.InvokeContractArgs({ contractAddress: new Contract(id).address().toScAddress(), functionName: fn, args: [] });
+  return { func: xdr.HostFunction.hostFunctionTypeInvokeContract(call) };
+}
+
+/** Reads from such a contract. */
+export async function viewAt<T>(id: string, fn: string): Promise<T> {
+  return scValToNative((await simulate(plainCall(id, fn), READER)).result!.retval) as T;
+}
+
+/** Whether a contract has been created at this address. */
+export async function contractExists(id: string): Promise<boolean> {
+  const { entries } = await server.getLedgerEntries(new Contract(id).getFootprint());
+  return entries.length > 0;
+}
+
 /** Runs a signed transaction without sending it. Throws Refused if it would fail. */
 export async function rehearse(tx: Transaction): Promise<void> {
   const r = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(r.error));
+  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(fullError(r)));
 }
 
 /** A call the network has run and priced, but not recorded. */
-export type Prepared = { call: Call; source: string; simulation: Simulated; /** In stroops. */ fee: number };
+export type Prepared = { call: Call | RawCall; source: string; simulation: Simulated; /** In stroops. */ fee: number };
 
 /** Runs a call from `source` without sending it. Throws Refused if the
  *  contract refuses it, so nobody pays for a call that would fail. */
-export async function prepare(call: Call, source: string): Promise<Prepared> {
+export async function prepare(call: Call | RawCall, source: string): Promise<Prepared> {
   const simulation = await simulate(call, source);
   const resources = Math.ceil(Number(simulation.minResourceFee) * MARGIN);
   simulation.minResourceFee = String(resources);

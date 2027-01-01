@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { admitSpend, fail, type SpendLimits } from "./guard";
 import { NoRelayer, prepareRelay, relayPrepared, relayerInfo } from "./relayer";
-import { Refused } from "./rpc";
+import { type RawCall, Refused } from "./rpc";
 import type { Call } from "./scval";
 import { Rejected } from "./signed";
 
@@ -19,7 +19,7 @@ export function refusal(e: unknown, outage = "could not reach the Stellar networ
  *  prices it, then the spend limits, then the transaction. extra adds fields
  *  to the answer from the value the contract returned. */
 export async function relay(
-  call: Call,
+  call: Call | RawCall,
   limits: Omit<SpendLimits, "fee" | "balance">,
   extra?: (value: unknown) => Record<string, unknown>,
 ): Promise<NextResponse> {

@@ -22,8 +22,9 @@ const ALLOWED: Record<string, string[]> = {
   guestbook: ["sign_with_wallet"],
   account: ["deposit", "withdraw", "gift_from_wallet", "return_to_wallet"],
   drop: ["create", "refund"],
+  factory: ["create_drop", "refund_drop"],
 };
-const NO_ADDRESS = ["return_to_wallet", "refund"];
+const NO_ADDRESS = ["return_to_wallet", "refund", "refund_drop"];
 /** The dearest transaction the relayer pays for here: the sender sets its fee. */
 const MAX_SPONSORED = STROOPS;
 /** Long enough for the person to read and approve it in the wallet. */

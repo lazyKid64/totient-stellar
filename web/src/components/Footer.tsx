@@ -19,6 +19,7 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
           <b>Product</b>
           <SessionLink />
           <a href="/drop">Crowd drop</a>
+          <Link href="/wallet">Smart wallet</Link>
           <Link href="/badge">Badge</Link>
           <Link href="/account">Account and gifts</Link>
           <Link href="/poll">Poll</Link>

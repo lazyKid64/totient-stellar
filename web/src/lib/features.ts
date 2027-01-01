@@ -36,6 +36,24 @@ const drop: Feature[] = [
     href: "/drop",
   },
   {
+    title: "USDC crowd drops",
+    what: "The same link and the same one-share rule, paid in USDC into each person's smart wallet.",
+    label: "Make a USDC drop",
+    href: "/drop",
+  },
+  {
+    title: "Smart wallet",
+    what: "A real Stellar address that your Google account controls. It holds and sends USDC and XLM with no fee.",
+    label: "Open your wallet",
+    href: "/wallet",
+  },
+  {
+    title: "Passkey as a second key",
+    what: "Add your face or fingerprint, and a stolen Google login alone can't move your money.",
+    label: "Add a passkey",
+    href: "/wallet",
+  },
+  {
     title: "Badges",
     what: "One badge per Google account that nobody can sell or move. Any contract can check for it.",
     label: "Get your badge",

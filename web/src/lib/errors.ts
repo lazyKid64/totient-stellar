@@ -106,6 +106,22 @@ const REASONS: Record<number, string> = {
   710: "this drop is still open",
   711: "what was left already went back",
   801: "this Google account already has its badge",
+  901: "this session belongs to another Google account",
+  902: "this wallet also needs its passkey",
+  903: "the passkey did not approve this",
+  904: "no passkey is set",
+  905: "nobody asked to remove the passkey",
+  906: "the three-day wait is not over",
+  1001: "a drop's name is 1 to 60 bytes of plain text",
+  1002: "each share is at least 0.01, and one drop can lock at most 1,000",
+  1003: "a drop is for 1 to 1,000 people",
+  1004: "a drop lasts 10 minutes to 30 days",
+  1005: "no such drop",
+  1006: "this drop has ended",
+  1007: "every share is claimed",
+  1008: "this Google account already has its share",
+  1009: "this drop is still open",
+  1010: "what was left already went back",
   601: "no such attack",
 };
 
@@ -115,9 +131,11 @@ export const reasonOf = (code: number): string => REASONS[code] ?? `contract err
 /** Why the network refused a call, from a simulation's error text. */
 export function refusalReason(log: string): string {
   // The XLM contract has small codes of its own, so its name is checked first.
-  if (/balance is not (sufficient|within)|resulting balance is not/i.test(log)) return "the wallet does not hold enough XLM";
+  if (/balance is not (sufficient|within)|resulting balance is not/i.test(log)) return "the wallet does not hold enough";
   if (/failed ED25519 verification/i.test(log)) return "the signature was not made for this action (rule 18)";
+  if (/trustline (entry )?is missing/i.test(log)) return "this address has not enabled USDC yet";
   if (/account (entry )?is missing/i.test(log)) return "this address has no account on the network yet";
+  if (/Error\(Auth, InvalidAction\)$/.test(log.trim())) return "the wallet did not approve this";
   const code = /Error\(Contract, #(\d+)\)/.exec(log)?.[1];
   if (code) return reasonOf(Number(code));
   const line = log.split("\n").find((l) => l.trim().length > 3);

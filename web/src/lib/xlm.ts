@@ -11,6 +11,11 @@ export function fmtXlm(stroops: number): string {
   return `${whole}${frac ? `.${frac}` : ""} XLM`;
 }
 
+export type Coin = "XLM" | "USDC";
+
+/** The same for either coin: USDC has 7 decimals on Stellar too. */
+export const fmtCoin = (units: number, coin: Coin): string => fmtXlm(units).replace(/XLM$/, coin);
+
 /** Parses an XLM amount typed by a user (at most 7 decimals) to stroops, or null. */
 export function parseXlm(raw: string): number | null {
   const trimmed = raw.trim();
