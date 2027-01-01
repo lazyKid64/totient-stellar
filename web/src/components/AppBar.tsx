@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NETWORK_NAME } from "@/lib/config";
 import Button from "@/components/ui/button";
-import { openDrop } from "@/lib/drop";
 import { signInHref } from "@/lib/returnto";
 import { logoutOnChain, signOut } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
@@ -181,13 +180,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   ];
 
   const navLink = (href: keyof typeof NAV_ICONS, label: string) => (
-    <Link
-      href={href}
-      className={`gt-nav__item ${pathname === href ? "is-active" : ""}`}
-      onMouseEnter={closeFromHover}
-      // On an open drop, a link to the list changes no page, so it is asked for.
-      onClick={() => href === "/drop" && pathname === "/drop" && openDrop(null)}
-    >
+    <Link href={href} className={`gt-nav__item ${pathname === href ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
       <Icon>{NAV_ICONS[href]}</Icon>
       <span>{label}</span>
     </Link>
@@ -234,12 +227,11 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
 
         {/* Wide screens */}
         <nav className="gt-nav" aria-label="Main">
-          {menuButton("features", "Features", ["/guestbook", "/poll", "/org", "/cashout"].includes(pathname) || pathname === "/features")}
-          <span className="gt-sep" aria-hidden="true" />
-          {navLink("/drop", "Drops")}
-          {navLink("/wallet", "Wallet")}
-          {navLink("/badge", "Badge")}
-          {navLink("/private", "Private")}
+          {menuButton(
+            "features",
+            "Features",
+            FEATURES_ITEMS.some((i) => i.href === pathname),
+          )}
           <span className="gt-sep" aria-hidden="true" />
           {navLink("/lab", "Attack Lab")}
           <span className="gt-sep" aria-hidden="true" />
@@ -247,8 +239,9 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
           <span className="gt-sep" aria-hidden="true" />
           {menuButton("protocol", "Resources", pathname === "/fees")}
           <span className="gt-sep" aria-hidden="true" />
+          {navLink("/poll", "Live Poll")}
           {navLink("/account", "Account")}
-          {session && navLink("/app", "Session")}
+          {session && navLink("/app", "My Session")}
         </nav>
 
         <div className="gt-actions">

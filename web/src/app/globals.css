@@ -527,7 +527,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 7px 10px;
+    padding: 7px 13px;
     border: 0;
     background: transparent;
     font-size: 13px;
@@ -643,7 +643,7 @@
     border-color: var(--ok);
     text-decoration: none;
   }
-  @media (max-width: 1239px) {
+  @media (max-width: 960px) {
     .gt-nav,
     .gt-drawer {
       display: none;

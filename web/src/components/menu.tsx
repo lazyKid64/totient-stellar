@@ -44,25 +44,7 @@ export const NAV_ICONS = {
       <path d="m10.85 12.15 8.15-8.15M16 7l3 3M18 5l2 2" />
     </>
   ),
-  "/drop": <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />,
-  "/wallet": (
-    <>
-      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V18a2 2 0 0 0 2 2h14V8H6.5A2.5 2.5 0 0 1 4 7.5Z" />
-      <path d="M16 14h.01" />
-    </>
-  ),
-  "/badge": (
-    <>
-      <circle cx="12" cy="9" r="6" />
-      <path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" />
-    </>
-  ),
-  "/private": (
-    <>
-      <path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.6 3.5M6.1 7.1A16.3 16.3 0 0 0 2.5 12S6 19 12 19a9.4 9.4 0 0 0 4.6-1.2" />
-      <path d="m3 3 18 18M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    </>
-  ),
+  "/poll": <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />,
   "/account": (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -153,16 +135,6 @@ export const FEATURES_ITEMS: DrawerItem[] = [
       <Icon size={15} stroke={1.7}>
         <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" />
         <path d="M8 8h8M8 12h6" />
-      </Icon>
-    ),
-  },
-  {
-    title: "Live poll",
-    desc: "One Google account, one vote",
-    href: "/poll",
-    icon: (
-      <Icon size={15} stroke={1.7}>
-        <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />
       </Icon>
     ),
   },
