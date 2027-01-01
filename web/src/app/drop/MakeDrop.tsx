@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import TextField, { FIELD } from "@/app/account/TextField";
 import Button from "@/components/ui/button";
+import UsdcHint from "@/components/UsdcHint";
 import { CONTRACTS } from "@/lib/config";
 import { dropProblem, openDrop } from "@/lib/drop";
 import { callWithWallet, connectWallet } from "@/lib/wallet";
@@ -104,6 +105,7 @@ export default function MakeDrop() {
           ))}
         </select>
       </label>
+      <UsdcHint coin={coin} />
       <div className="btns">
         <Button disabled={busy} onClick={() => void make()}>
           {busy ? "Working…" : total ? `Lock ${fmtCoin(total, coin)} and get the link` : "Get the link"}

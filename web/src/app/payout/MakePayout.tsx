@@ -4,6 +4,7 @@ import { type ChangeEvent, useState } from "react";
 import TextField, { FIELD } from "@/app/account/TextField";
 import Notice from "@/components/Notice";
 import Button from "@/components/ui/button";
+import UsdcHint from "@/components/UsdcHint";
 import { CONTRACTS } from "@/lib/config";
 import { type Linked, linksCsv, type List, makeSlips, parseLinked, parseList, slipFragment, totalOf } from "@/lib/payout";
 import { callWithWallet, connectWallet } from "@/lib/wallet";
@@ -129,6 +130,7 @@ export default function MakePayout({ onList }: { onList: (list: Linked) => void 
               </select>
             </label>
           </div>
+          <UsdcHint coin={coin} />
           <p className="muted" style={{ margin: 0 }}>
             Your Stellar wallet locks the total in the contract. What nobody claims goes back to it after the end.
           </p>

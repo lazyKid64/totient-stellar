@@ -143,7 +143,8 @@ export const reasonOf = (code: number): string => REASONS[code] ?? `contract err
 
 /** Why the network refused a call, from a simulation's error text. */
 export function refusalReason(log: string): string {
-  // The XLM contract has small codes of its own, so its name is checked first.
+  // The token contracts have small codes of their own, which mean something
+  // else in ours, so their words are checked first.
   if (/balance is not (sufficient|within)|resulting balance is not/i.test(log)) return "the wallet does not hold enough";
   if (/failed ED25519 verification/i.test(log)) return "the signature was not made for this action (rule 18)";
   if (/trustline (entry )?is missing/i.test(log)) return "this address has not enabled USDC yet";
@@ -153,4 +154,30 @@ export function refusalReason(log: string): string {
   if (code) return reasonOf(Number(code));
   const line = log.split("\n").find((l) => l.trim().length > 3);
   return line ? `the network refused the call: ${line.trim().slice(0, 160)}` : "the network refused the call";
+}
+
+/** The parts of a diagnostic event, as JSON, that say where a call failed. */
+type Diagnostic = {
+  event?: {
+    contract_id?: string | null;
+    body?: { v0?: { topics?: { symbol?: string; error?: unknown }[]; data?: Words | { vec?: Words[] } } };
+  };
+};
+type Words = { string?: string };
+
+/** Why a simulation failed. The node's error can be a bare code, and the words
+ *  for it are then only in the event of the contract that failed first. */
+export function simulationReason(error: string, events: unknown[], tokens: string[]): string {
+  const errors = (JSON.parse(JSON.stringify(events)) as Diagnostic[]).flatMap(({ event }) => {
+    const { topics, data } = event?.body?.v0 ?? {};
+    if (topics?.[0]?.symbol !== "error") return [];
+    const words = (data && "vec" in data ? data.vec?.[0]?.string : (data as Words)?.string) ?? "";
+    return [{ from: event?.contract_id, code: JSON.stringify(topics[1]?.error), words }];
+  });
+  const code = /Error\(Contract, #(\d+)\)/.exec(error)?.[1];
+  // A contract may handle an earlier error and go on, so the code has to match.
+  const first = code ? errors.find((e) => e.code === `{"contract":${code}}`) : errors[0];
+  const reason = refusalReason(first ? `${first.words}\n${error}` : error);
+  const token = code && first?.from && tokens.includes(first.from);
+  return token && reason === reasonOf(Number(code)) ? `the token contract refused the transfer: ${first.words || `error ${code}`}` : reason;
 }

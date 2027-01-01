@@ -10,8 +10,8 @@ import {
   type Transaction,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { PASSPHRASE, RPC_URL } from "./config";
-import { refusalReason } from "./errors";
+import { CONTRACTS, PASSPHRASE, RPC_URL } from "./config";
+import { simulationReason } from "./errors";
 import { type Call, encodeCall } from "./scval";
 
 // Every exchange with the Stellar RPC server. Only our server talks to it, so
@@ -31,11 +31,12 @@ const READER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 type Simulated = rpc.Api.SimulateTransactionSuccessResponse;
 
-/** The node's error. When a smart wallet refused to approve the call, its own
- *  reason is only in the last event, so that is added. */
-function fullError({ error, events }: rpc.Api.SimulateTransactionErrorResponse): string {
+/** Why a simulation failed. When a smart wallet refused to approve the call, its
+ *  own reason is only in the last event, so that is added. */
+function refused({ error, events }: rpc.Api.SimulateTransactionErrorResponse): Refused {
   const code = /Error\(Auth/.test(error) && /"error":\{"contract":(\d+)\}/.exec(JSON.stringify(events.at(-1) ?? ""))?.[1];
-  return code ? `${error} Error(Contract, #${code})` : error;
+  const full = code ? `${error} Error(Contract, #${code})` : error;
+  return new Refused(simulationReason(full, events, [CONTRACTS.usdc, CONTRACTS.xlm]));
 }
 
 /** A call that is already encoded, with the authorizations it carries. */
@@ -56,7 +57,7 @@ function transaction(source: Account, call: Call | RawCall, timeout = 60): Trans
 
 async function simulate(call: Call | RawCall, source: string): Promise<Simulated> {
   const r = await server.simulateTransaction(transaction(new Account(source, "0"), call));
-  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(fullError(r)));
+  if (rpc.Api.isSimulationError(r)) throw refused(r);
   return r;
 }
 
@@ -86,7 +87,7 @@ export async function contractExists(id: string): Promise<boolean> {
 /** Runs a signed transaction without sending it. Throws Refused if it would fail. */
 export async function rehearse(tx: Transaction): Promise<void> {
   const r = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(r)) throw new Refused(refusalReason(fullError(r)));
+  if (rpc.Api.isSimulationError(r)) throw refused(r);
 }
 
 /** A call the network has run and priced, but not recorded. */
